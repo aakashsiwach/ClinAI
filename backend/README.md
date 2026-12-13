@@ -52,3 +52,22 @@ Example create request:
 ## Important
 
 This initial API is for local synthetic-data development only. Authentication/authorization, study-level access enforcement, request audit interception, integration tests, and production deployment hardening are not yet implemented. Do not expose it publicly or use real patient information.
+
+
+## Phase 2: Authentication, authorization and participant APIs
+
+- `POST /api/v1/auth/register` — creates a DATA_MANAGER account.
+- `POST /api/v1/auth/login` — returns a one-hour JWT by default.
+- `GET/POST /api/v1/studies/{studyId}/sites` — list/create sites.
+- `GET/POST /api/v1/studies/{studyId}/participants` — list/create pseudonymous participants.
+- Protected requests require `Authorization: Bearer <accessToken>`.
+
+Roles seeded by Flyway: ADMIN, DATA_MANAGER, INVESTIGATOR, REVIEWER. New self-registered users receive DATA_MANAGER only. ADMIN role and study grants must be provisioned by a trusted operator; users without a study assignment receive no study access.
+
+Set a local secret before starting:
+
+```bash
+export JWT_SECRET=$(openssl rand -base64 32)
+```
+
+Registration is open only for local development. Before deployment, add invitation/approval, rate limiting, login throttling, HTTPS, CORS allowlists, secret management, token revocation/refresh, audited role grants, and study-access administration. This code is not a validated GxP system; use synthetic data only.
