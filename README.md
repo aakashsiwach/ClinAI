@@ -196,3 +196,12 @@ Added monitoring plans, site monitoring visit scheduling and lifecycle, visit fi
 ## Phase 16 — Protocol Deviation Management
 
 Added protocol deviation reporting, reviewer impact assessment, corrective/preventive action tracking, and controlled closure. See [Phase 16 notes](backend/PHASE-16.md). Synthetic-data workflow scaffold; not validated GxP software.
+
+
+## Phase 17 — Adverse Event and Safety Event Management
+
+Added study-scoped safety-event capture, seriousness criteria, investigator-entered expectedness/causality/outcome, follow-up notes and reviewer decisions. This does not determine reportability or regulatory timelines. See [Phase 17 notes](backend/PHASE-17.md).
+
+## Phase 18 — Investigational Product Accountability
+
+Added product and lot registration, receipt/dispense/return/destruction/adjustment ledger transactions, participant linkage and derived site stock balances. This is not a validated pharmacy or IRT system. See [Phase 18 notes](backend/PHASE-18.md).
