@@ -32,7 +32,7 @@ public class AiReviewController {
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String,Object> addReference(@PathVariable UUID studyId,
             @Valid @RequestBody ProtocolReferenceRequest request, Authentication auth) {
-        access.requireAccess(studyId, auth.getName(), "EDIT");
+        access.requireAccess(studyId, auth.getName(), request.approvedForAi() ? "REVIEW" : "EDIT");
         return jdbc.queryForMap("""
             INSERT INTO protocol_reference_chunks
               (study_id, document_code, document_title, section_reference, chunk_text, approved_for_ai, created_by)
