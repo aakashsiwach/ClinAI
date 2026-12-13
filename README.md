@@ -131,3 +131,86 @@ Implementation instructions will be added as each service and application is int
 ## License
 
 A license will be selected and added with the first implementation release.
+
+
+## Phase 4 — Clinical Data Validation
+
+The backend now includes study-scoped configurable numeric RANGE edit checks. See [Phase 4 implementation notes](backend/PHASE-4.md) for endpoints, example requests, test coverage and current limitations. This is a development-only data-quality feature; use synthetic data.
+
+
+## Phase 5 — Clinical anomaly screening
+
+Added a deterministic participant-baseline anomaly screening endpoint using median/MAD statistics, with pending human-review records in `ai_review_logs`. See [Phase 5 notes](backend/PHASE-5.md). This is statistical screening, not a trained ML or diagnostic model.
+
+
+## Phase 6 — Clinical Data Query Management
+
+Added study-scoped data queries, query creation from flagged validation findings, investigator assignment/responses, reviewer resolution/reopening, and audit events. See [Phase 6 notes](backend/PHASE-6.md).
+
+
+## Phase 7 — AI-Assisted Clinical Data Review
+
+Adds optional OpenAI-compatible draft generation, approved protocol reference retrieval, participant observation summaries, and human review decisions. See [Phase 7 notes](backend/PHASE-7.md). AI is disabled until provider settings are configured; all outputs remain pending human review.
+
+
+## Phase 8 — Medical Coding Assistance
+
+Added a study-scoped MedDRA / WHO Drug dictionary import and candidate coding workflow with transparent lexical matching, pending human decisions and audit events. Dictionary content is not bundled; import only licensed terminology data. See [Phase 8 notes](backend/PHASE-8.md). Match scores are heuristic ranking signals, not calibrated confidence.
+
+
+## Phase 9 — Clinical Risk and Quality Analytics
+
+Added read-only study analytics APIs for study KPIs, site comparisons, validation trends, unresolved query aging, medical coding workload and AI review workload. See [Phase 9 notes](backend/PHASE-9.md). Metrics are descriptive operational indicators, not a validated clinical or site-risk score.
+
+
+## Phase 10 — Agentic AI Workflow Orchestration
+
+Added a bounded validation-review workflow: load a flagged finding, retrieve approved protocol references, generate a neutral draft, persist workflow steps and pause for human approval. Decisions are audited; no autonomous clinical data changes or treatment recommendations. See [Phase 10 notes](backend/PHASE-10.md).
+
+
+## Phase 11 — eCRF Form Builder and Clinical Data Capture
+
+Added versioned study-scoped eCRF form definitions, schema-based submission validation, participant/visit ownership checks, clinical observation extraction, read APIs and audit events. See [Phase 11 notes](backend/PHASE-11.md). This is a synthetic-data development scaffold; amendments, electronic signatures and GxP validation are not implemented.
+
+
+## Phase 12 — Controlled eCRF Amendments and Electronic Signatures
+
+Added reasoned amendment requests, reviewer approve/reject workflow, password re-authenticated signature metadata, immutable submission version creation, observation supersession and audit events. See [Phase 12 notes](backend/PHASE-12.md). This is an educational scaffold, not a validated 21 CFR Part 11 implementation.
+
+
+## Phase 13 — Immutable Audit Trail and Regulatory Traceability
+
+Added database-enforced append-only audit rows, per-study SHA-256 hash chaining, paginated audit search, chain verification and event summary reports. Existing pre-migration rows are reported as legacy unchained events. See [Phase 13 notes](backend/PHASE-13.md). This is not a validated GxP/21 CFR Part 11 system.
+
+
+## Phase 14 — Risk-Based Quality Management Signals
+
+Added configurable site-level operational indicators, point-in-time assessment snapshots and reviewer acknowledgement/action-required notes. These are explainable operational signals, not a validated risk score. See [Phase 14 notes](backend/PHASE-14.md). Synthetic data only.
+
+
+## Phase 15 — Clinical Trial Monitoring
+
+Added monitoring plans, site monitoring visit scheduling and lifecycle, visit findings, and corrective-action tracking. See [Phase 15 notes](backend/PHASE-15.md). Synthetic-data workflow scaffold; not validated GxP software.
+
+
+## Phase 16 — Protocol Deviation Management
+
+Added protocol deviation reporting, reviewer impact assessment, corrective/preventive action tracking, and controlled closure. See [Phase 16 notes](backend/PHASE-16.md). Synthetic-data workflow scaffold; not validated GxP software.
+
+
+## Phase 17 — Adverse Event and Safety Event Management
+
+Added study-scoped safety-event capture, seriousness criteria, investigator-entered expectedness/causality/outcome, follow-up notes and reviewer decisions. This does not determine reportability or regulatory timelines. See [Phase 17 notes](backend/PHASE-17.md).
+
+## Phase 18 — Investigational Product Accountability
+
+Added product and lot registration, receipt/dispense/return/destruction/adjustment ledger transactions, participant linkage and derived site stock balances. This is not a validated pharmacy or IRT system. See [Phase 18 notes](backend/PHASE-18.md).
+
+
+## Phase 19 — Participant Randomization
+
+Added controlled randomization schemes, preloaded allocation slots, stratified assignment, scheme lifecycle controls and assignment audit records. Allocation sequence generation and IRT validation remain external. See [Phase 19 notes](backend/PHASE-19.md).
+
+## Phase 20 — Specimen Collection and Chain of Custody
+
+Added specimen type setup, participant/visit-linked collection, lifecycle event history, location and temperature capture, and audit events. This is not a validated LIMS. See [Phase 20 notes](backend/PHASE-20.md).

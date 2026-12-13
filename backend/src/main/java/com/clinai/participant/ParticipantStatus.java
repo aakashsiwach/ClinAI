@@ -1,0 +1,1 @@
+package com.clinai.participant; public enum ParticipantStatus { SCREENING, ENROLLED, WITHDRAWN, COMPLETED }
