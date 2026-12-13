@@ -20,6 +20,6 @@ CREATE TABLE investigational_product_transactions (
  FOREIGN KEY(product_id,study_id) REFERENCES investigational_products(id,study_id),
  FOREIGN KEY(lot_id,study_id) REFERENCES investigational_product_lots(id,study_id),
  FOREIGN KEY(site_id,study_id) REFERENCES trial_sites(id,study_id),
- FOREIGN KEY(participant_id,site_id,study_id) REFERENCES participants(id,site_id,study_id));
+ FOREIGN KEY(participant_id,study_id) REFERENCES participants(id,study_id));
 CREATE INDEX idx_ip_transactions_stock ON investigational_product_transactions(study_id,lot_id,site_id,transaction_date);
 CREATE INDEX idx_ip_transactions_participant ON investigational_product_transactions(study_id,participant_id,transaction_date);
