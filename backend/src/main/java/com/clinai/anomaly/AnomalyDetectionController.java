@@ -9,6 +9,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.*;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 
 @RestController
 @RequestMapping("/api/v1/studies/{studyId}/anomaly-detection")
@@ -36,7 +39,7 @@ public class AnomalyDetectionController {
         Map<String, Object> candidate;
         try {
             candidate = jdbc.queryForMap("""
-                SELECT id, participant_id, observation_code, observation_name, value_numeric, unit
+                SELECT id, participant_id, observation_code, observation_name, value_numeric, unit, created_at
                 FROM clinical_observations WHERE id = ? AND study_id = ?
                 """, observationId, studyId);
         } catch (org.springframework.dao.EmptyResultDataAccessException ex) {
@@ -54,7 +57,7 @@ public class AnomalyDetectionController {
               AND id <> ? AND value_numeric IS NOT NULL
             ORDER BY observed_at DESC NULLS LAST, created_at DESC
             LIMIT 100
-            """, (rs, row) -> rs.getDouble(1), studyId, participantId, code, observationId);
+            """, (rs, row) -> rs.getDouble(1), studyId, participantId, code, observationId, candidate.get("created_at"));
 
         AnomalyDetectionEngine.Evaluation result = engine.evaluate(
                 baseline, value, MINIMUM_BASELINE_SAMPLES, ROBUST_Z_THRESHOLD);
@@ -83,13 +86,22 @@ public class AnomalyDetectionController {
                         'CLINICAL_OBSERVATION', ?, 'STATISTICAL_ANOMALY_SCREEN',
                         'INTERNAL_STATISTICAL_ENGINE', 'MEDIAN_MAD_V1', 'v1', ?, ?::jsonb, NULL, 'PENDING')
                 """, studyId, authentication.getName(), observationId,
-                    Integer.toHexString(Objects.hash(studyId, participantId, code, value, baseline)), json);
+                    sha256(studyId + "|" + participantId + "|" + code + "|" + value + "|" + baseline), json);
         } catch (Exception ex) {
             throw new IllegalStateException("Could not persist anomaly review record", ex);
         }
 
         return new AnomalyResponse(observationId, code, value, baseline.size(), result.status(),
                 result.baselineMedian(), result.robustZScore(), result.explanation(), result.anomaly());
+    }
+
+    private String sha256(String value) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 is unavailable", ex);
+        }
     }
 
     public record AnomalyResponse(UUID observationId, String observationCode, Double value,
