@@ -181,3 +181,8 @@ Added reasoned amendment requests, reviewer approve/reject workflow, password re
 ## Phase 13 — Immutable Audit Trail and Regulatory Traceability
 
 Added database-enforced append-only audit rows, per-study SHA-256 hash chaining, paginated audit search, chain verification and event summary reports. Existing pre-migration rows are reported as legacy unchained events. See [Phase 13 notes](backend/PHASE-13.md). This is not a validated GxP/21 CFR Part 11 system.
+
+
+## Phase 14 — Risk-Based Quality Management Signals
+
+Added configurable site-level operational indicators, point-in-time assessment snapshots and reviewer acknowledgement/action-required notes. These are explainable operational signals, not a validated risk score. See [Phase 14 notes](backend/PHASE-14.md). Synthetic data only.
