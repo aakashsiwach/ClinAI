@@ -206,19 +206,24 @@ public class DataQueryController {
         }
     }
 
+    private boolean exists(String sql, Object... args) {
+        return Boolean.TRUE.equals(jdbc.query(sql,
+                (org.springframework.jdbc.core.ResultSetExtractor<Boolean>) rs -> rs.next(), args));
+    }
+
     private void requireParticipant(UUID studyId, UUID participantId) {
-        if (jdbc.query("SELECT 1 FROM participants WHERE id=? AND study_id=?", rs -> rs.next(), participantId, studyId) == false)
+        if (!exists("SELECT 1 FROM participants WHERE id=? AND study_id=?", participantId, studyId))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Participant does not belong to this study");
     }
 
     private void requireVisit(UUID studyId, UUID participantId, UUID visitId) {
-        if (!jdbc.query("SELECT 1 FROM participant_visits WHERE id=? AND study_id=? AND participant_id=?",
-                rs -> rs.next(), visitId, studyId, participantId))
+        if (!exists("SELECT 1 FROM participant_visits WHERE id=? AND study_id=? AND participant_id=?",
+                visitId, studyId, participantId))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Visit does not belong to this participant and study");
     }
 
     private void requireActiveUser(UUID userId) {
-        if (!jdbc.query("SELECT 1 FROM app_users WHERE id=? AND is_active=true", rs -> rs.next(), userId))
+        if (!exists("SELECT 1 FROM app_users WHERE id=? AND is_active=true", userId))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Assignee does not exist or is inactive");
     }
 

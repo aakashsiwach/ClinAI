@@ -88,9 +88,8 @@ public class MedicalCodingController {
         requireSystem(request.codeSystem());
         if (!SOURCE_TYPES.contains(request.sourceType()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "sourceType must be ADVERSE_EVENT or MEDICATION");
-        if (request.participantId() != null && !jdbc.query(
-                "SELECT 1 FROM participants WHERE id=? AND study_id=?",
-                rs -> rs.next(), request.participantId(), studyId))
+        if (request.participantId() != null && !exists(
+                "SELECT 1 FROM participants WHERE id=? AND study_id=?", request.participantId(), studyId))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Participant does not belong to this study");
         Map<String,Object> dictionary;
         try {
@@ -171,8 +170,8 @@ public class MedicalCodingController {
         if ("MODIFIED".equals(request.decision())) {
             if (request.selectedTermId() == null)
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "selectedTermId is required for MODIFIED");
-            if (!jdbc.query("SELECT 1 FROM coding_terms WHERE id=? AND study_id=? AND dictionary_id=?",
-                    rs -> rs.next(), request.selectedTermId(), studyId, before.get("dictionary_id")))
+            if (!exists("SELECT 1 FROM coding_terms WHERE id=? AND study_id=? AND dictionary_id=?",
+                    request.selectedTermId(), studyId, before.get("dictionary_id")))
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected term must belong to the same study dictionary");
             selectedTerm = request.selectedTermId();
         }
@@ -194,9 +193,13 @@ public class MedicalCodingController {
             """, suggestionId, studyId);
     }
 
+    private boolean exists(String sql, Object... args) {
+        return Boolean.TRUE.equals(jdbc.query(sql,
+                (org.springframework.jdbc.core.ResultSetExtractor<Boolean>) rs -> rs.next(), args));
+    }
+
     private void requireDictionary(UUID studyId, UUID dictionaryId) {
-        if (!jdbc.query("SELECT 1 FROM coding_dictionaries WHERE id=? AND study_id=?",
-                rs -> rs.next(), dictionaryId, studyId))
+        if (!exists("SELECT 1 FROM coding_dictionaries WHERE id=? AND study_id=?", dictionaryId, studyId))
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Dictionary not found");
     }
     private void requireSystem(String system) {
