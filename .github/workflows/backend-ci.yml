@@ -39,10 +39,11 @@ jobs:
           java-version: "21"
           cache: maven
           cache-dependency-path: backend/pom.xml
-      - name: Build and run tests
+      - name: Build, unit tests and PostgreSQL migration integration test
         run: mvn --batch-mode --no-transfer-progress clean verify
         env:
           DB_URL: jdbc:postgresql://localhost:5432/clinai
           DB_USERNAME: clinai
           DB_PASSWORD: clinai_ci_password
-          JWT_SECRET: Y2xpbmFpLWNpLXNlY3JldC1rZXktMzItYnl0ZXM=
+          JWT_SECRET: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+          APP_AUTH_REGISTRATION_ENABLED: "false"
