@@ -91,3 +91,8 @@ See [PHASE-6.md](PHASE-6.md) for endpoints, workflow and limitations. Query crea
 ## Phase 7 — AI-Assisted Clinical Data Review
 
 See [PHASE-7.md](PHASE-7.md). Optional provider settings: `APP_AI_BASE_URL`, `APP_AI_API_KEY`, `APP_AI_MODEL`, `APP_AI_TIMEOUT_SECONDS`. Protocol text is retrieved only when approved for AI use. AI suggestions are persisted as pending and require an explicit reviewer decision. Never send real patient data to an external provider in this development scaffold.
+
+
+## Phase 8 — Medical Coding Assistance
+
+See [PHASE-8.md](PHASE-8.md). Register licensed MedDRA / WHO Drug dictionary metadata, import terms and synonyms, generate lexical candidate suggestions, and capture reviewer decisions. EDIT is required for dictionary import; REVIEW for suggestions and decisions; READ for dictionary lookup. No proprietary terminology data is included.
