@@ -101,3 +101,8 @@ See [PHASE-8.md](PHASE-8.md). Register licensed MedDRA / WHO Drug dictionary met
 ## Phase 9 — Clinical Risk and Quality Analytics
 
 See [PHASE-9.md](PHASE-9.md). Read-only endpoints: `GET /api/v1/studies/{studyId}/analytics/dashboard`, `/sites`, `/validation-trends` and `/query-aging`. All require study READ access. Optional trend dates use ISO format and are limited to two years.
+
+
+## Phase 10 — Agentic AI Workflow Orchestration
+
+See [PHASE-10.md](PHASE-10.md). Endpoints: `POST /api/v1/studies/{studyId}/agent-workflows/validation-review/{validationResultId}`, `GET /api/v1/studies/{studyId}/agent-workflows`, `GET /api/v1/studies/{studyId}/agent-workflows/{runId}`, and `POST /api/v1/studies/{studyId}/agent-workflows/{runId}/decision`. Creation/decision require REVIEW; listing/detail require READ.
