@@ -151,3 +151,8 @@ Added study-scoped data queries, query creation from flagged validation findings
 ## Phase 7 — AI-Assisted Clinical Data Review
 
 Adds optional OpenAI-compatible draft generation, approved protocol reference retrieval, participant observation summaries, and human review decisions. See [Phase 7 notes](backend/PHASE-7.md). AI is disabled until provider settings are configured; all outputs remain pending human review.
+
+
+## Phase 8 — Medical Coding Assistance
+
+Added a study-scoped MedDRA / WHO Drug dictionary import and candidate coding workflow with transparent lexical matching, pending human decisions and audit events. Dictionary content is not bundled; import only licensed terminology data. See [Phase 8 notes](backend/PHASE-8.md). Match scores are heuristic ranking signals, not calibrated confidence.
