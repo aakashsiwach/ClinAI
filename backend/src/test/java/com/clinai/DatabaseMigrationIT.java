@@ -18,7 +18,20 @@ class DatabaseMigrationIT {
         Integer successful = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE success=true", Integer.class);
         // Current repository has V1-V25 and V31-V51; version numbers need not be contiguous.
-        assertThat(successful).isGreaterThanOrEqualTo(46);
+        assertThat(successful).isGreaterThanOrEqualTo(48);
+
+
+        String countryCodeType = jdbc.queryForObject("""
+            SELECT data_type FROM information_schema.columns
+            WHERE table_name='trial_sites' AND column_name='country_code'
+            """, String.class);
+        assertThat(countryCodeType).isEqualTo("character varying");
+
+        Integer loginThrottleTable = jdbc.queryForObject("""
+            SELECT count(*) FROM information_schema.tables
+            WHERE table_schema='public' AND table_name='auth_login_attempt_buckets'
+            """, Integer.class);
+        assertThat(loginThrottleTable).isEqualTo(1);
 
         Integer scopedConstraints = jdbc.queryForObject("""
             SELECT count(*) FROM pg_constraint
