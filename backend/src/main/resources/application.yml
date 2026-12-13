@@ -22,3 +22,9 @@ management:
     web:
       exposure:
         include: health,info
+
+app:
+  jwt:
+    # Set a unique 256-bit Base64 secret through the JWT_SECRET environment variable.
+    secret: ${JWT_SECRET}
+    expiration-ms: ${JWT_EXPIRATION_MS:3600000}
