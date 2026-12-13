@@ -205,3 +205,12 @@ Added study-scoped safety-event capture, seriousness criteria, investigator-ente
 ## Phase 18 — Investigational Product Accountability
 
 Added product and lot registration, receipt/dispense/return/destruction/adjustment ledger transactions, participant linkage and derived site stock balances. This is not a validated pharmacy or IRT system. See [Phase 18 notes](backend/PHASE-18.md).
+
+
+## Phase 19 — Participant Randomization
+
+Added controlled randomization schemes, preloaded allocation slots, stratified assignment, scheme lifecycle controls and assignment audit records. Allocation sequence generation and IRT validation remain external. See [Phase 19 notes](backend/PHASE-19.md).
+
+## Phase 20 — Specimen Collection and Chain of Custody
+
+Added specimen type setup, participant/visit-linked collection, lifecycle event history, location and temperature capture, and audit events. This is not a validated LIMS. See [Phase 20 notes](backend/PHASE-20.md).
