@@ -146,3 +146,8 @@ Added a deterministic participant-baseline anomaly screening endpoint using medi
 ## Phase 6 — Clinical Data Query Management
 
 Added study-scoped data queries, query creation from flagged validation findings, investigator assignment/responses, reviewer resolution/reopening, and audit events. See [Phase 6 notes](backend/PHASE-6.md).
+
+
+## Phase 7 — AI-Assisted Clinical Data Review
+
+Adds optional OpenAI-compatible draft generation, approved protocol reference retrieval, participant observation summaries, and human review decisions. See [Phase 7 notes](backend/PHASE-7.md). AI is disabled until provider settings are configured; all outputs remain pending human review.
