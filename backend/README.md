@@ -81,3 +81,8 @@ See [PHASE-4.md](PHASE-4.md). Endpoints: `POST/GET /api/v1/studies/{studyId}/val
 ## Phase 5 — Clinical anomaly screening
 
 See [PHASE-5.md](PHASE-5.md). Endpoint: `POST /api/v1/studies/{studyId}/anomaly-detection/observations/{observationId}/evaluate`. Requires study REVIEW access. Uses a participant-specific historical baseline, minimum five prior numeric observations, and a robust z-score threshold of 3.5. Results are persisted as pending human review in `ai_review_logs`.
+
+
+## Phase 6 — Clinical Data Query Management
+
+See [PHASE-6.md](PHASE-6.md) for endpoints, workflow and limitations. Query creation and responses require EDIT access; query viewing requires READ; assignment, resolution and reopening require REVIEW. Query mutations write audit events to `audit_logs`.
