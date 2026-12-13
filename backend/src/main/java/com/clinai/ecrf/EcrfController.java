@@ -272,7 +272,8 @@ public class EcrfController {
 
     private JsonNode toJsonNode(Object value) {
         if (value instanceof JsonNode node) return node;
-        return mapper.valueToTree(value);
+        try { return mapper.readTree(value.toString()); }
+        catch (Exception ex) { throw new IllegalStateException("Stored form schema is invalid JSON", ex); }
     }
 
     private BigDecimal decimalOrNull(JsonNode node) {
