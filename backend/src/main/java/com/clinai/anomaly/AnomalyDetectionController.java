@@ -40,7 +40,7 @@ public class AnomalyDetectionController {
         try {
             candidate = jdbc.queryForMap("""
                 SELECT id, participant_id, observation_code, observation_name, value_numeric, unit, created_at
-                FROM clinical_observations WHERE id = ? AND study_id = ?
+                FROM clinical_observations WHERE id = ? AND study_id = ? AND superseded_at IS NULL
                 """, observationId, studyId);
         } catch (org.springframework.dao.EmptyResultDataAccessException ex) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Observation not found");
@@ -54,7 +54,8 @@ public class AnomalyDetectionController {
         List<Double> baseline = jdbc.query("""
             SELECT value_numeric FROM clinical_observations
             WHERE study_id = ? AND participant_id = ? AND observation_code = ?
-              AND id <> ? AND value_numeric IS NOT NULL
+              AND id <> ? AND value_numeric IS NOT NULL AND superseded_at IS NULL
+              AND created_at < ?
             ORDER BY observed_at DESC NULLS LAST, created_at DESC
             LIMIT 100
             """, (rs, row) -> rs.getDouble(1), studyId, participantId, code, observationId, candidate.get("created_at"));
