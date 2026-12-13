@@ -141,3 +141,8 @@ The backend now includes study-scoped configurable numeric RANGE edit checks. Se
 ## Phase 5 — Clinical anomaly screening
 
 Added a deterministic participant-baseline anomaly screening endpoint using median/MAD statistics, with pending human-review records in `ai_review_logs`. See [Phase 5 notes](backend/PHASE-5.md). This is statistical screening, not a trained ML or diagnostic model.
+
+
+## Phase 6 — Clinical Data Query Management
+
+Added study-scoped data queries, query creation from flagged validation findings, investigator assignment/responses, reviewer resolution/reopening, and audit events. See [Phase 6 notes](backend/PHASE-6.md).
