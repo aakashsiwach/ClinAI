@@ -18,7 +18,7 @@ class DatabaseMigrationIT {
         Integer successful = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE success=true", Integer.class);
         // Current repository has V1-V25 and V31-V51; version numbers need not be contiguous.
-        assertThat(successful).isGreaterThanOrEqualTo(49);
+        assertThat(successful).isGreaterThanOrEqualTo(50);
 
 
         String countryCodeType = jdbc.queryForObject("""
@@ -47,10 +47,20 @@ class DatabaseMigrationIT {
               'fk_monitoring_escalation_action_study',
               'fk_capa_effectiveness_action_study',
               'fk_site_delegations_site_study',
-              'fk_source_verifications_site_study'
+              'fk_source_verifications_site_study',
+              'fk_ecrf_submissions_visit_study',
+              'fk_observations_visit_study',
+              'fk_observations_submission_study',
+              'fk_validation_results_visit_study',
+              'fk_validation_results_submission_study',
+              'fk_data_queries_visit_study',
+              'fk_data_queries_validation_result_study',
+              'fk_ecrf_amendments_original_submission_study',
+              'fk_ecrf_amendments_replacement_submission_study',
+              'fk_electronic_signatures_amendment_study'
             )
             """, Integer.class);
-        assertThat(scopedConstraints).isEqualTo(5);
+        assertThat(scopedConstraints).isEqualTo(15);
 
         Integer auditTriggers = jdbc.queryForObject("""
             SELECT count(*) FROM pg_trigger
