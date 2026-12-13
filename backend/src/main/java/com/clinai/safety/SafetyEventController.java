@@ -37,7 +37,7 @@ public class SafetyEventController {
   UUID id=jdbc.queryForObject("""
    INSERT INTO safety_events(study_id,site_id,participant_id,event_code,verbatim_term,description,onset_date,end_date,severity,serious,seriousness_criteria,expectedness,investigator_causality,outcome,reported_by)
    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id
-   """,UUID.class,studyId,r.siteId(),r.participantId(),r.eventCode().trim(),r.verbatimTerm().trim(),r.description().trim(),r.onsetDate(),r.endDate(),severity,r.serious(),criteria.toArray(String[]::new),expectedness,causality,outcome,actor);
+   """,UUID.class,studyId,r.siteId(),r.participantId(),r.eventCode().trim(),r.verbatimTerm().trim(),r.description().trim(),r.onsetDate(),r.endDate(),severity,r.serious(),("{"+String.join(",",criteria)+"}"),expectedness,causality,outcome,actor);
   audit(studyId,actor,"SAFETY_EVENT_REPORTED",id,Map.of("serious",r.serious(),"severity",severity,"eventCode",r.eventCode()));
   return detail(studyId,id);
  }
