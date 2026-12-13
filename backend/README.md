@@ -20,7 +20,7 @@ export JWT_SECRET="$(openssl rand -base64 32)"
 mvn spring-boot:run
 ```
 
-Public self-registration is disabled by default. For a controlled local demo only, set `APP_AUTH_REGISTRATION_ENABLED=true`. Never enable public registration on an internet-facing deployment without an invitation/approval workflow, rate limiting, monitoring and abuse controls.
+Public self-registration is disabled by default. For a controlled local demo only, set `APP_AUTH_REGISTRATION_ENABLED=true`. Never enable public registration on an internet-facing deployment without an invitation/approval workflow, monitoring and abuse controls.
 
 Optional AI provider configuration: `APP_AI_BASE_URL`, `APP_AI_API_KEY`, `APP_AI_MODEL`, `APP_AI_TIMEOUT_SECONDS`. Do not commit secrets or use real patient data.
 
@@ -32,11 +32,12 @@ Optional AI provider configuration: `APP_AI_BASE_URL`, `APP_AI_API_KEY`, `APP_AI
 - Token lifetime is limited to 1 second–24 hours (default one hour).
 - Study-scoped controllers enforce READ / EDIT / REVIEW; ADMIN users receive cross-study access.
 - Study creation requires platform ADMIN; self-registration does not grant study access.
-- There is no refresh/revocation, MFA, password reset, account lockout or distributed login rate limiter yet. Add these before external deployment.
+- Login failures are throttled in PostgreSQL by normalized account and remote IP: five failures within a 15-minute window trigger a 15-minute lockout. This is shared across application instances; deploy behind a trusted proxy that supplies a correctly resolved client address. Expired bucket cleanup and operational alerting still need deployment-level configuration.
+- There is no refresh-token rotation/revocation, MFA or password-reset flow yet. Add these before external deployment.
 
 ## Database integrity
 
-Migration V51 adds composite foreign keys to prevent cross-study references for visit-window assessments, monitoring escalations, CAPA effectiveness checks, site delegations and SDV records. It will fail if existing data contains cross-study relationships; reconcile those records explicitly before deployment. Earlier modules still need a full composite-FK inventory.
+Migration V52 normalizes `trial_sites.country_code` to `VARCHAR(2)` to match the JPA model. Migration V53 adds persistent login-throttling buckets. Migration V51 adds composite foreign keys to prevent cross-study references for visit-window assessments, monitoring escalations, CAPA effectiveness checks, site delegations and SDV records. It will fail if existing data contains cross-study relationships; reconcile those records explicitly before deployment. Earlier modules still need a full composite-FK inventory.
 
 ## Build, unit tests and migration integration test
 
