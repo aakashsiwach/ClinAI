@@ -3,8 +3,11 @@ package com.clinai;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
 class DatabaseMigrationIT {
@@ -14,7 +17,8 @@ class DatabaseMigrationIT {
     void allFlywayMigrationsAndStudyIsolationConstraintsAreInstalled() {
         Integer successful = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE success=true", Integer.class);
-        assertThat(successful).isGreaterThanOrEqualTo(51);
+        // Current repository has V1-V25 and V31-V51; version numbers need not be contiguous.
+        assertThat(successful).isGreaterThanOrEqualTo(46);
 
         Integer scopedConstraints = jdbc.queryForObject("""
             SELECT count(*) FROM pg_constraint
@@ -34,5 +38,35 @@ class DatabaseMigrationIT {
               AND tgname IN ('trg_audit_chain_insert','trg_audit_no_update','trg_audit_no_delete')
             """, Integer.class);
         assertThat(auditTriggers).isEqualTo(3);
+    }
+
+    @Test
+    void auditRowsAreChainedAndCannotBeUpdatedOrDeleted() {
+        UUID studyId = jdbc.queryForObject("""
+            INSERT INTO studies(protocol_code,title,protocol_version,status)
+            VALUES ('IT-AUDIT-' || gen_random_uuid()::text,'Integration test','1.0','DRAFT')
+            RETURNING id
+            """, UUID.class);
+        UUID eventId = jdbc.queryForObject("""
+            INSERT INTO audit_logs(study_id,action,entity_type,reason)
+            VALUES (?, 'TEST_INSERT', 'INTEGRATION_TEST', 'verify append-only trigger')
+            RETURNING id
+            """, UUID.class, studyId);
+
+        Integer sequence = jdbc.queryForObject(
+                "SELECT chain_sequence FROM audit_logs WHERE id=?", Integer.class, eventId);
+        String hash = jdbc.queryForObject(
+                "SELECT event_hash FROM audit_logs WHERE id=?", String.class, eventId);
+        assertThat(sequence).isEqualTo(1);
+        assertThat(hash).hasSize(64);
+
+        assertThatThrownBy(() -> jdbc.update(
+                "UPDATE audit_logs SET reason='tampered' WHERE id=?", eventId))
+                .isInstanceOf(DataAccessException.class);
+        assertThatThrownBy(() -> jdbc.update(
+                "DELETE FROM audit_logs WHERE id=?", eventId))
+                .isInstanceOf(DataAccessException.class);
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM audit_logs WHERE id=?", Integer.class, eventId)).isEqualTo(1);
     }
 }
