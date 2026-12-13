@@ -1,6 +1,7 @@
 package com.clinai.auth;
 
 import com.clinai.security.JwtService;
+import com.clinai.security.TokenRevocationService;
 import com.clinai.user.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -24,14 +25,17 @@ public class AuthController {
     private final JwtService jwt;
     private final boolean registrationEnabled;
     private final LoginAttemptService loginAttempts;
+    private final TokenRevocationService revocations;
 
     public AuthController(AppUserRepository users, RoleRepository roles, PasswordEncoder encoder,
                           AuthenticationManager manager, JwtService jwt,
                           @Value("${app.auth.registration-enabled:false}") boolean registrationEnabled,
-                          LoginAttemptService loginAttempts) {
+                          LoginAttemptService loginAttempts,
+                          TokenRevocationService revocations) {
         this.users = users; this.roles = roles; this.encoder = encoder;
         this.manager = manager; this.jwt = jwt; this.registrationEnabled = registrationEnabled;
         this.loginAttempts = loginAttempts;
+        this.revocations = revocations;
     }
 
     @PostMapping("/register")
@@ -64,6 +68,24 @@ public class AuthController {
         AppUser user = users.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password"));
         return response(user);
+    }
+
+
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logout(org.springframework.security.core.Authentication authentication,
+                       HttpServletRequest request) {
+        String header = request.getHeader("Authorization");
+        if (header == null || !header.startsWith("Bearer "))
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Bearer token is required");
+        String token = header.substring(7);
+        try {
+            if (!authentication.getName().equalsIgnoreCase(jwt.extractSubject(token)))
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid bearer token");
+            revocations.revoke(jwt.extractId(token), jwt.extractExpiration(token));
+        } catch (io.jsonwebtoken.JwtException | IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid bearer token");
+        }
     }
 
     private AuthResponse response(AppUser user) {
