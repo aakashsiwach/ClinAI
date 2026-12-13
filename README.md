@@ -186,3 +186,8 @@ Added database-enforced append-only audit rows, per-study SHA-256 hash chaining,
 ## Phase 14 — Risk-Based Quality Management Signals
 
 Added configurable site-level operational indicators, point-in-time assessment snapshots and reviewer acknowledgement/action-required notes. These are explainable operational signals, not a validated risk score. See [Phase 14 notes](backend/PHASE-14.md). Synthetic data only.
+
+
+## Phase 15 — Clinical Trial Monitoring
+
+Added monitoring plans, site monitoring visit scheduling and lifecycle, visit findings, and corrective-action tracking. See [Phase 15 notes](backend/PHASE-15.md). Synthetic-data workflow scaffold; not validated GxP software.
