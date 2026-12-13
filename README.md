@@ -176,3 +176,8 @@ Added versioned study-scoped eCRF form definitions, schema-based submission vali
 ## Phase 12 — Controlled eCRF Amendments and Electronic Signatures
 
 Added reasoned amendment requests, reviewer approve/reject workflow, password re-authenticated signature metadata, immutable submission version creation, observation supersession and audit events. See [Phase 12 notes](backend/PHASE-12.md). This is an educational scaffold, not a validated 21 CFR Part 11 implementation.
+
+
+## Phase 13 — Immutable Audit Trail and Regulatory Traceability
+
+Added database-enforced append-only audit rows, per-study SHA-256 hash chaining, paginated audit search, chain verification and event summary reports. Existing pre-migration rows are reported as legacy unchained events. See [Phase 13 notes](backend/PHASE-13.md). This is not a validated GxP/21 CFR Part 11 system.
