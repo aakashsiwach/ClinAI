@@ -1,0 +1,2 @@
+-- ClinAI V42__participant_screening_log.sql
+CREATE TABLE participant_screening_logs(id UUID PRIMARY KEY DEFAULT gen_random_uuid(),study_id UUID NOT NULL,participant_id UUID NOT NULL,screening_number TEXT NOT NULL,screened_on DATE NOT NULL,outcome TEXT NOT NULL CHECK(outcome IN ('ELIGIBLE','INELIGIBLE','PENDING','SCREEN_FAILURE','WITHDRAWN')),reason TEXT,assessed_by UUID NOT NULL REFERENCES app_users(id),created_at TIMESTAMPTZ NOT NULL DEFAULT now(),FOREIGN KEY(participant_id,study_id) REFERENCES participants(id,study_id),UNIQUE(study_id,screening_number));

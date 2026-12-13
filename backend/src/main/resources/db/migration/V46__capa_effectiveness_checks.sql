@@ -1,0 +1,2 @@
+-- ClinAI V46__capa_effectiveness_checks.sql
+CREATE TABLE capa_effectiveness_checks(id UUID PRIMARY KEY DEFAULT gen_random_uuid(),study_id UUID NOT NULL,deviation_action_id UUID NOT NULL REFERENCES deviation_actions(id),check_method TEXT NOT NULL,acceptance_criteria TEXT NOT NULL,result TEXT NOT NULL CHECK(result IN ('EFFECTIVE','INEFFECTIVE','INCONCLUSIVE')),evidence_reference TEXT,checked_by UUID NOT NULL REFERENCES app_users(id),checked_at TIMESTAMPTZ NOT NULL DEFAULT now(),follow_up_due DATE);

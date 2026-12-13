@@ -1,0 +1,2 @@
+-- ClinAI V41__site_activation_checklists.sql
+CREATE TABLE site_activation_checklists(id UUID PRIMARY KEY DEFAULT gen_random_uuid(),study_id UUID NOT NULL,site_id UUID NOT NULL,item_code TEXT NOT NULL,title TEXT NOT NULL,required BOOLEAN NOT NULL DEFAULT true,status TEXT NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING','COMPLETED','WAIVED')),evidence_reference TEXT,waiver_reason TEXT,updated_by UUID REFERENCES app_users(id),updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),FOREIGN KEY(site_id,study_id) REFERENCES trial_sites(id,study_id),UNIQUE(site_id,item_code));
