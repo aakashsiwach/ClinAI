@@ -7,6 +7,8 @@ import org.springframework.stereotype.Service;
 import javax.crypto.SecretKey;
 import java.util.Base64;
 import java.util.Date;
+import java.util.UUID;
+import io.jsonwebtoken.Claims;
 
 @Service
 public class JwtService {
@@ -30,12 +32,23 @@ public class JwtService {
 
     public String generate(String subject) {
         Date now = new Date();
-        return Jwts.builder().subject(subject).issuedAt(now)
+        return Jwts.builder().id(UUID.randomUUID().toString()).subject(subject).issuedAt(now)
                 .expiration(new Date(now.getTime() + expiration)).signWith(key).compact();
     }
 
+    private Claims claims(String token) {
+        return Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
+    }
+
     public String extractSubject(String token) {
-        return Jwts.parser().verifyWith(key).build().parseSignedClaims(token)
-                .getPayload().getSubject();
+        return claims(token).getSubject();
+    }
+
+    public UUID extractId(String token) {
+        return UUID.fromString(claims(token).getId());
+    }
+
+    public Date extractExpiration(String token) {
+        return claims(token).getExpiration();
     }
 }
