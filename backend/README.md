@@ -116,3 +116,8 @@ See [PHASE-11.md](PHASE-11.md). Endpoints are under `/api/v1/studies/{studyId}/e
 ## Phase 12 — Controlled eCRF Amendments and Electronic Signatures
 
 See [PHASE-12.md](PHASE-12.md). Endpoints are under `/api/v1/studies/{studyId}/ecrf/amendments`. EDIT requests an amendment; REVIEW approves/rejects with password re-authentication. Approval creates a new submission version and supersedes derived observations. Migration: `V7__ecrf_amendments_and_signatures.sql`.
+
+
+## Phase 13 — Immutable Audit Trail and Regulatory Traceability
+
+See [PHASE-13.md](PHASE-13.md). Endpoints: `GET /api/v1/studies/{studyId}/audit-trail`, `GET /api/v1/studies/{studyId}/audit-trail/verify`, and `GET /api/v1/studies/{studyId}/audit-trail/report`. Search requires READ; verification and reports require REVIEW. Flyway migration: `V8__immutable_hash_chained_audit_trail.sql`.
