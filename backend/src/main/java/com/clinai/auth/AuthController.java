@@ -10,6 +10,7 @@ import org.springframework.security.authentication.*;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 
@@ -22,12 +23,15 @@ public class AuthController {
     private final AuthenticationManager manager;
     private final JwtService jwt;
     private final boolean registrationEnabled;
+    private final LoginAttemptService loginAttempts;
 
     public AuthController(AppUserRepository users, RoleRepository roles, PasswordEncoder encoder,
                           AuthenticationManager manager, JwtService jwt,
-                          @Value("${app.auth.registration-enabled:false}") boolean registrationEnabled) {
+                          @Value("${app.auth.registration-enabled:false}") boolean registrationEnabled,
+                          LoginAttemptService loginAttempts) {
         this.users = users; this.roles = roles; this.encoder = encoder;
         this.manager = manager; this.jwt = jwt; this.registrationEnabled = registrationEnabled;
+        this.loginAttempts = loginAttempts;
     }
 
     @PostMapping("/register")
@@ -46,12 +50,17 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public AuthResponse login(@Valid @RequestBody LoginRequest request) {
+    public AuthResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest servletRequest) {
         String email = request.email().trim().toLowerCase();
+        String remoteAddress = servletRequest.getRemoteAddr();
+        if (loginAttempts.isBlocked(email, remoteAddress))
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Too many failed login attempts. Try again later.");
         try { manager.authenticate(new UsernamePasswordAuthenticationToken(email, request.password())); }
         catch (AuthenticationException exception) {
+            loginAttempts.recordFailure(email, remoteAddress);
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
         }
+        loginAttempts.recordSuccess(email, remoteAddress);
         AppUser user = users.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password"));
         return response(user);
