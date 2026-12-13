@@ -11,15 +11,13 @@ class LoginAttemptServiceTest {
     @Test
     void usesSeparateHashedBucketsForEmailAndIp() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
-        when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class))).thenReturn(0);
+        when(jdbc.queryForObject(anyString(), eq(Integer.class), anyString(), anyString())).thenReturn(0);
         LoginAttemptService service = new LoginAttemptService(jdbc);
 
         assertFalse(service.isBlocked("User@Example.Test", "192.0.2.10"));
 
         verify(jdbc).queryForObject(contains("bucket_key IN (?, ?)"), eq(Integer.class),
-                argThat(args -> args.length == 2
-                        && !args[0].toString().contains("User")
-                        && !args[1].toString().contains("192.0.2.10")));
+                argThat((String first) -> !first.contains("User")), argThat((String second) -> !second.contains("192.0.2.10")));
     }
 
     @Test
@@ -29,7 +27,7 @@ class LoginAttemptServiceTest {
 
         service.recordFailure("user@example.test", "192.0.2.10");
 
-        verify(jdbc, times(2)).update(contains("ON CONFLICT (bucket_key) DO UPDATE"), any(), eq(5));
+        verify(jdbc, times(2)).update(contains("ON CONFLICT (bucket_key) DO UPDATE"), anyString(), eq(5));
     }
 
     @Test
@@ -39,6 +37,6 @@ class LoginAttemptServiceTest {
 
         service.recordSuccess("user@example.test", "192.0.2.10");
 
-        verify(jdbc).update(contains("DELETE FROM auth_login_attempt_buckets"), any(), any());
+        verify(jdbc).update(contains("DELETE FROM auth_login_attempt_buckets"), anyString(), anyString());
     }
 }
