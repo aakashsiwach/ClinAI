@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import java.util.*;
 
 @RestController
@@ -71,7 +73,7 @@ public class AgentWorkflowController {
             "Draft a neutral clinical data clarification for this flagged data-quality finding. Do not diagnose, recommend treatment, or change source records.",
             finding, refs);
         String decisionState = "PENDING";
-        String output = mapper.writeValueAsString(Map.of(
+        String output = json(Map.of(
             "status",suggestion.status(),
             "suggestion",suggestion.text()==null?"":suggestion.text(),
             "note",suggestion.note(),
@@ -79,8 +81,7 @@ public class AgentWorkflowController {
                 "documentCode",r.documentCode(),"documentTitle",r.documentTitle(),
                 "sectionReference",r.sectionReference()==null?"":r.sectionReference(),"chunkId",r.id())).toList()
         ));
-        String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-            .digest(mapper.writeValueAsBytes(finding)));
+        String hash = HexFormat.of().formatHex(sha256(jsonBytes(finding)));
         UUID logId = jdbc.queryForObject("""
             INSERT INTO ai_review_logs(study_id,actor_user_id,entity_type,entity_id,task_type,
               provider,model_name,prompt_version,input_hash,output_json,human_decision)
@@ -127,7 +128,7 @@ public class AgentWorkflowController {
         jdbc.update("""
             INSERT INTO agent_workflow_steps(workflow_run_id,step_number,step_type,status,detail_json,completed_at)
             VALUES (?,4,'HUMAN_DECISION','COMPLETED',?::jsonb,now())
-            """,runId,mapper.writeValueAsString(Map.of("decision",request.decision(),"reason",request.reason())));
+            """,runId,json(Map.of("decision",request.decision(),"reason",request.reason())));
         jdbc.update("UPDATE agent_workflow_runs SET status=?,completed_at=now() WHERE id=?",
             request.decision(),runId);
         jdbc.update("""
@@ -153,12 +154,25 @@ public class AgentWorkflowController {
             """,studyId);
     }
 
+    private String json(Object value) {
+        try { return mapper.writeValueAsString(value); }
+        catch (JsonProcessingException ex) { throw new IllegalStateException("Could not serialize workflow data", ex); }
+    }
+    private byte[] jsonBytes(Object value) {
+        try { return mapper.writeValueAsBytes(value); }
+        catch (JsonProcessingException ex) { throw new IllegalStateException("Could not serialize workflow input", ex); }
+    }
+    private byte[] sha256(byte[] value) {
+        try { return MessageDigest.getInstance("SHA-256").digest(value); }
+        catch (NoSuchAlgorithmException ex) { throw new IllegalStateException("SHA-256 is unavailable", ex); }
+    }
+
     private void step(UUID runId,int number,String type,String status,Map<String,Object> detail) {
         try {
             jdbc.update("""
                 INSERT INTO agent_workflow_steps(workflow_run_id,step_number,step_type,status,detail_json,completed_at)
                 VALUES (?,?,?, ?,?::jsonb,now())
-                """,runId,number,type,status,mapper.writeValueAsString(detail));
+                """,runId,number,type,status,json(detail));
         } catch(Exception ex) { throw new IllegalStateException("Could not persist workflow step",ex); }
     }
     private Map<String,Object> getRun(UUID studyId,UUID runId) {
