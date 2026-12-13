@@ -156,3 +156,8 @@ Adds optional OpenAI-compatible draft generation, approved protocol reference re
 ## Phase 8 — Medical Coding Assistance
 
 Added a study-scoped MedDRA / WHO Drug dictionary import and candidate coding workflow with transparent lexical matching, pending human decisions and audit events. Dictionary content is not bundled; import only licensed terminology data. See [Phase 8 notes](backend/PHASE-8.md). Match scores are heuristic ranking signals, not calibrated confidence.
+
+
+## Phase 9 — Clinical Risk and Quality Analytics
+
+Added read-only study analytics APIs for study KPIs, site comparisons, validation trends, unresolved query aging, medical coding workload and AI review workload. See [Phase 9 notes](backend/PHASE-9.md). Metrics are descriptive operational indicators, not a validated clinical or site-risk score.
