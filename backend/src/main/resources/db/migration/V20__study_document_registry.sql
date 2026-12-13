@@ -1,0 +1,2 @@
+-- ClinAI V20__study_document_registry.sql
+CREATE TABLE study_documents(id UUID PRIMARY KEY DEFAULT gen_random_uuid(),study_id UUID NOT NULL REFERENCES studies(id),document_type TEXT NOT NULL,title TEXT NOT NULL,version TEXT NOT NULL,storage_reference TEXT NOT NULL,checksum_sha256 CHAR(64),status TEXT NOT NULL DEFAULT 'DRAFT' CHECK(status IN ('DRAFT','IN_REVIEW','APPROVED','SUPERSEDED','ARCHIVED')),effective_date DATE,uploaded_by UUID NOT NULL REFERENCES app_users(id),created_at TIMESTAMPTZ NOT NULL DEFAULT now(),UNIQUE(study_id,document_type,title,version));

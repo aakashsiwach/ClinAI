@@ -1,0 +1,2 @@
+-- ClinAI V22__controlled_data_exports.sql
+CREATE TABLE data_export_jobs(id UUID PRIMARY KEY DEFAULT gen_random_uuid(),study_id UUID NOT NULL REFERENCES studies(id),export_type TEXT NOT NULL,filters_json JSONB NOT NULL DEFAULT '{}'::jsonb,status TEXT NOT NULL DEFAULT 'REQUESTED' CHECK(status IN ('REQUESTED','PROCESSING','COMPLETED','FAILED','EXPIRED')),storage_reference TEXT,record_count BIGINT,requested_by UUID NOT NULL REFERENCES app_users(id),requested_at TIMESTAMPTZ NOT NULL DEFAULT now(),completed_at TIMESTAMPTZ,expires_at TIMESTAMPTZ,error_summary TEXT);
