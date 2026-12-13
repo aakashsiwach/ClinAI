@@ -27,17 +27,17 @@ Optional AI provider configuration: `APP_AI_BASE_URL`, `APP_AI_API_KEY`, `APP_AI
 ## Security model
 
 - `POST /api/v1/auth/register` and `POST /api/v1/auth/login` are public routes; registration is feature-flagged off by default.
-- Other API routes require a JWT bearer token.
+- Other API routes require a JWT bearer token; `POST /api/v1/auth/logout` revokes the presented access token immediately across application instances.
 - Passwords use BCrypt; JWT_SECRET must be Base64 that decodes to at least 32 bytes.
 - Token lifetime is limited to 1 second–24 hours (default one hour).
 - Study-scoped controllers enforce READ / EDIT / REVIEW; ADMIN users receive cross-study access.
 - Study creation requires platform ADMIN; self-registration does not grant study access.
 - Login failures are throttled in PostgreSQL by normalized account and remote IP: five failures within a 15-minute window trigger a 15-minute lockout. This is shared across application instances; deploy behind a trusted proxy that supplies a correctly resolved client address. Expired bucket cleanup and operational alerting still need deployment-level configuration.
-- There is no refresh-token rotation/revocation, MFA or password-reset flow yet. Add these before external deployment.
+- There is no refresh-token issuance/rotation, MFA or password-reset flow yet. Add these before external deployment.
 
 ## Database integrity
 
-Migration V52 normalizes `trial_sites.country_code` to `VARCHAR(2)` to match the JPA model. Migration V53 adds persistent login-throttling buckets. Migration V51 adds composite foreign keys to prevent cross-study references for visit-window assessments, monitoring escalations, CAPA effectiveness checks, site delegations and SDV records. It will fail if existing data contains cross-study relationships; reconcile those records explicitly before deployment. Earlier modules still need a full composite-FK inventory.
+Migration V52 normalizes `trial_sites.country_code` to `VARCHAR(2)` to match the JPA model. Migration V53 adds persistent login-throttling buckets. Migration V54 adds persistent access-token revocation. Migration V51 adds composite foreign keys to prevent cross-study references for visit-window assessments, monitoring escalations, CAPA effectiveness checks, site delegations and SDV records. It will fail if existing data contains cross-study relationships; reconcile those records explicitly before deployment. Earlier modules still need a full composite-FK inventory.
 
 ## Build, unit tests and migration integration test
 
