@@ -96,3 +96,8 @@ See [PHASE-7.md](PHASE-7.md). Optional provider settings: `APP_AI_BASE_URL`, `AP
 ## Phase 8 — Medical Coding Assistance
 
 See [PHASE-8.md](PHASE-8.md). Register licensed MedDRA / WHO Drug dictionary metadata, import terms and synonyms, generate lexical candidate suggestions, and capture reviewer decisions. EDIT is required for dictionary import; REVIEW for suggestions and decisions; READ for dictionary lookup. No proprietary terminology data is included.
+
+
+## Phase 9 — Clinical Risk and Quality Analytics
+
+See [PHASE-9.md](PHASE-9.md). Read-only endpoints: `GET /api/v1/studies/{studyId}/analytics/dashboard`, `/sites`, `/validation-trends` and `/query-aging`. All require study READ access. Optional trend dates use ISO format and are limited to two years.
