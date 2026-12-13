@@ -1,0 +1,2 @@
+-- ClinAI V49__audit_trail_review_attestations.sql
+CREATE TABLE audit_review_attestations(id UUID PRIMARY KEY DEFAULT gen_random_uuid(),study_id UUID NOT NULL REFERENCES studies(id),period_start TIMESTAMPTZ NOT NULL,period_end TIMESTAMPTZ NOT NULL,review_scope TEXT NOT NULL,events_reviewed BIGINT NOT NULL CHECK(events_reviewed>=0),exceptions_found BOOLEAN NOT NULL,exception_summary TEXT,reviewed_by UUID NOT NULL REFERENCES app_users(id),attested_at TIMESTAMPTZ NOT NULL DEFAULT now(),CHECK(period_end>=period_start));

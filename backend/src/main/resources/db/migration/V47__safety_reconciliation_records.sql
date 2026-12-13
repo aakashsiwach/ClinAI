@@ -1,0 +1,2 @@
+-- ClinAI V47__safety_reconciliation_records.sql
+CREATE TABLE safety_reconciliation_records(id UUID PRIMARY KEY DEFAULT gen_random_uuid(),study_id UUID NOT NULL,event_id UUID NOT NULL,source_system TEXT NOT NULL,source_reference TEXT,comparison_status TEXT NOT NULL CHECK(comparison_status IN ('MATCHED','MISMATCH','MISSING_IN_SOURCE','MISSING_IN_CLINAI','PENDING')),discrepancy_details TEXT,reconciled_by UUID NOT NULL REFERENCES app_users(id),reconciled_at TIMESTAMPTZ NOT NULL DEFAULT now(),FOREIGN KEY(event_id,study_id) REFERENCES safety_events(id,study_id));

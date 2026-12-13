@@ -230,3 +230,19 @@ Added specimen type setup, participant/visit-linked collection, lifecycle event 
 - **40 Study data dictionary:** versioned variable metadata and controlled values.
 
 See `backend/PHASE-31.md` through `backend/PHASE-40.md` for scope and limitations. These are educational workflows using synthetic data, not validated regulated-system functionality.
+
+
+## Phases 41–50 — Site Operations, Safety and Quality Oversight
+
+- **41 Site activation checklist:** site readiness items, evidence and reasoned waivers.
+- **42 Participant screening log:** screening outcomes and rationale.
+- **43 Participant discontinuation:** reason/category and follow-up tracking.
+- **44 Visit window assessment:** reviewer-recorded actual vs. protocol window outcome.
+- **45 Monitoring action escalation:** escalation level, owner, due date and resolution.
+- **46 CAPA effectiveness checks:** documented effectiveness criteria, result and evidence.
+- **47 Safety reconciliation:** comparison records against external safety source systems.
+- **48 Product storage excursions:** lot/site temperature excursion capture and disposition.
+- **49 Audit review attestations:** periodic audit-trail review records and exceptions.
+- **50 Data quality review batches:** grouped issues with resolution/accepted-risk outcomes.
+
+See backend/PHASE-41.md through backend/PHASE-50.md. Synthetic data only; these workflows are not validated for regulated clinical use.
