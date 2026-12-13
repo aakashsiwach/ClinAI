@@ -99,7 +99,7 @@ public class AgentWorkflowController {
         jdbc.update("""
             UPDATE agent_workflow_runs SET status=?,ai_review_log_id=?,completed_at=now(),
               summary_json=?::jsonb WHERE id=?
-            """,runStatus,logId,mapper.writeValueAsString(Map.of(
+            """,runStatus,logId,json(Map.of(
                 "suggestionStatus",suggestion.status(),"note",suggestion.note(),"protocolReferenceCount",refs.size())),runId);
         return getRun(studyId,runId);
     }
