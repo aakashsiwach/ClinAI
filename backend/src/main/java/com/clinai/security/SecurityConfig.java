@@ -10,6 +10,6 @@ import org.springframework.security.crypto.password.PasswordEncoder; import org.
 @Bean AuthenticationManager authenticationManager(AuthenticationConfiguration c)throws Exception{return c.getAuthenticationManager();}
 @Bean SecurityFilterChain filterChain(HttpSecurity h,JwtAuthenticationFilter f,AuthenticationProvider p)throws Exception{
 return h.csrf(c->c.disable()).sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS)).authenticationProvider(p)
-.authorizeHttpRequests(a->a.requestMatchers("/api/v1/auth/**","/actuator/health").permitAll().anyRequest().authenticated())
+.authorizeHttpRequests(a->a.requestMatchers("/api/v1/auth/logout").authenticated().requestMatchers("/api/v1/auth/**","/actuator/health").permitAll().anyRequest().authenticated())
 .addFilterBefore(f,UsernamePasswordAuthenticationFilter.class).build();}
 }
