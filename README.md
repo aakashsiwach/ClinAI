@@ -43,7 +43,7 @@ Flyway applies migrations from src/main/resources/db/migration; Hibernate valida
 
 ## Verification status
 
-The repository contains unit tests for selected validation and anomaly-screening logic. A complete CI workflow, broad controller/integration/security tests, and verified end-to-end migration execution are not currently documented as passing. Run the build, tests and migrations in a clean PostgreSQL environment before relying on changes.
+The repository contains unit tests for selected validation and anomaly-screening logic. GitHub Actions runs `mvn clean verify` on Java 21 with PostgreSQL 16. The pipeline includes selected unit tests and a PostgreSQL integration test that applies Flyway migrations and verifies key study-scoped constraints, login-throttling/token-revocation tables, and audit append-only triggers. This is not exhaustive controller, security, performance or regulatory validation; run additional environment-specific verification before relying on changes.
 
 ## Safety and regulatory boundary
 
