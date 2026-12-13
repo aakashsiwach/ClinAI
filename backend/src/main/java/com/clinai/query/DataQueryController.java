@@ -7,11 +7,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.*;
 
 @RestController
+@Transactional
 @RequestMapping("/api/v1/studies/{studyId}/queries")
 public class DataQueryController {
     private static final Set<String> SEVERITIES = Set.of("LOW", "MEDIUM", "HIGH", "CRITICAL");
@@ -34,7 +36,7 @@ public class DataQueryController {
         if (request.validationResultId() != null) requireValidationResult(studyId, request.participantId(), request.validationResultId());
         if (request.assignedTo() != null) requireActiveUser(request.assignedTo());
 
-        return jdbc.queryForMap("""
+        Map<String,Object> created = jdbc.queryForMap("""
             INSERT INTO data_queries
               (study_id, participant_id, visit_id, validation_result_id, title, description,
                severity, status, raised_by, assigned_to)
@@ -45,6 +47,8 @@ public class DataQueryController {
               resolved_by, resolved_at, created_at, updated_at
             """, studyId, request.participantId(), request.visitId(), request.validationResultId(),
                 request.title(), request.description(), request.severity(), auth.getName(), request.assignedTo());
+        audit(studyId, auth.getName(), "QUERY_CREATED", (UUID) created.get("id"), Map.of(), created, "Data query created");
+        return created;
     }
 
     @PostMapping("/from-validation/{validationResultId}")
@@ -65,7 +69,7 @@ public class DataQueryController {
         String description = String.valueOf(result.get("finding"));
         String severity = String.valueOf(result.get("severity"));
         if (!SEVERITIES.contains(severity)) severity = "MEDIUM";
-        return jdbc.queryForMap("""
+        Map<String,Object> created = jdbc.queryForMap("""
             INSERT INTO data_queries(study_id, participant_id, visit_id, validation_result_id,
               title, description, severity, status, raised_by)
             VALUES (?, ?, ?, ?, ?, ?, CAST(? AS query_severity), 'OPEN',
@@ -75,6 +79,8 @@ public class DataQueryController {
               resolved_by, resolved_at, created_at, updated_at
             """, studyId, result.get("participant_id"), result.get("visit_id"), validationResultId,
                 title, description, severity, auth.getName());
+        audit(studyId, auth.getName(), "QUERY_CREATED_FROM_VALIDATION", (UUID) created.get("id"), Map.of(), created, "Created from flagged validation result");
+        return created;
     }
 
     @GetMapping
