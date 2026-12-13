@@ -71,3 +71,8 @@ export JWT_SECRET=$(openssl rand -base64 32)
 ```
 
 Registration is open only for local development. Before deployment, add invitation/approval, rate limiting, login throttling, HTTPS, CORS allowlists, secret management, token revocation/refresh, audited role grants, and study-access administration. This code is not a validated GxP system; use synthetic data only.
+
+
+## Phase 4 — Clinical data validation
+
+See [PHASE-4.md](PHASE-4.md). Endpoints: `POST/GET /api/v1/studies/{studyId}/validation/rules` and `POST /api/v1/studies/{studyId}/validation/evaluate/{observationId}`. Only numeric RANGE rules are currently implemented. Rules require study EDIT access; evaluation requires REVIEW access. Configure study- and lab-approved ranges; these checks are not diagnoses.
