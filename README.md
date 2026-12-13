@@ -191,3 +191,8 @@ Added configurable site-level operational indicators, point-in-time assessment s
 ## Phase 15 — Clinical Trial Monitoring
 
 Added monitoring plans, site monitoring visit scheduling and lifecycle, visit findings, and corrective-action tracking. See [Phase 15 notes](backend/PHASE-15.md). Synthetic-data workflow scaffold; not validated GxP software.
+
+
+## Phase 16 — Protocol Deviation Management
+
+Added protocol deviation reporting, reviewer impact assessment, corrective/preventive action tracking, and controlled closure. See [Phase 16 notes](backend/PHASE-16.md). Synthetic-data workflow scaffold; not validated GxP software.
