@@ -19,7 +19,8 @@ class AuthControllerTest {
         PasswordEncoder encoder = mock(PasswordEncoder.class);
         AuthenticationManager manager = mock(AuthenticationManager.class);
         JwtService jwt = mock(JwtService.class);
-        AuthController controller = new AuthController(users, roles, encoder, manager, jwt, false);
+        LoginAttemptService loginAttempts = mock(LoginAttemptService.class);
+        AuthController controller = new AuthController(users, roles, encoder, manager, jwt, false, loginAttempts);
 
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
                 () -> controller.register(new AuthController.RegisterRequest(
