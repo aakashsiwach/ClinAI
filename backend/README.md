@@ -37,7 +37,7 @@ Optional AI provider configuration: `APP_AI_BASE_URL`, `APP_AI_API_KEY`, `APP_AI
 
 ## Database integrity
 
-Migration V52 normalizes `trial_sites.country_code` to `VARCHAR(2)` to match the JPA model. Migration V53 adds persistent login-throttling buckets. Migration V54 adds persistent access-token revocation. Migration V51 adds composite foreign keys to prevent cross-study references for visit-window assessments, monitoring escalations, CAPA effectiveness checks, site delegations and SDV records. It will fail if existing data contains cross-study relationships; reconcile those records explicitly before deployment. Earlier modules still need a full composite-FK inventory.
+Migration V52 normalizes `trial_sites.country_code` to `VARCHAR(2)` to match the JPA model. Migration V53 adds persistent login-throttling buckets. Migration V54 adds persistent access-token revocation. Migration V55 adds composite study-scoped foreign keys across core eCRF submissions, observations, validation results, data queries, amendments and signatures. Migration V51 adds composite foreign keys to prevent cross-study references for visit-window assessments, monitoring escalations, CAPA effectiveness checks, site delegations and SDV records. It will fail if existing data contains cross-study relationships; reconcile those records explicitly before deployment. Additional phase modules still need a full composite-FK inventory. V51 and V55 fail on existing cross-study links rather than silently preserving them.
 
 ## Build, unit tests and migration integration test
 
