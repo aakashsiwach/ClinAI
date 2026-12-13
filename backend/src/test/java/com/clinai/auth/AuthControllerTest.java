@@ -1,6 +1,7 @@
 package com.clinai.auth;
 
 import com.clinai.security.JwtService;
+import com.clinai.security.TokenRevocationService;
 import com.clinai.user.AppUserRepository;
 import com.clinai.user.RoleRepository;
 import org.junit.jupiter.api.Test;
@@ -20,7 +21,8 @@ class AuthControllerTest {
         AuthenticationManager manager = mock(AuthenticationManager.class);
         JwtService jwt = mock(JwtService.class);
         LoginAttemptService loginAttempts = mock(LoginAttemptService.class);
-        AuthController controller = new AuthController(users, roles, encoder, manager, jwt, false, loginAttempts);
+        TokenRevocationService revocations = mock(TokenRevocationService.class);
+        AuthController controller = new AuthController(users, roles, encoder, manager, jwt, false, loginAttempts, revocations);
 
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
                 () -> controller.register(new AuthController.RegisterRequest(
