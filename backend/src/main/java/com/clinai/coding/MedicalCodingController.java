@@ -106,16 +106,18 @@ public class MedicalCodingController {
         if (input.isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "sourceText must contain searchable letters or digits");
         UUID dictionaryId = (UUID) dictionary.get("id");
         List<Map<String,Object>> terms = jdbc.queryForList("""
-            SELECT id,term_code,preferred_term,synonyms FROM coding_terms
+            SELECT id,term_code,preferred_term,
+              EXISTS (SELECT 1 FROM unnest(synonyms) s
+                WHERE regexp_replace(lower(s),'[^a-z0-9]','','g')=?) AS synonym_match
+            FROM coding_terms
             WHERE study_id=? AND dictionary_id=? ORDER BY preferred_term LIMIT 10000
-            """, studyId, dictionaryId);
+            """, input, studyId, dictionaryId);
         List<Candidate> candidates = new ArrayList<>();
         for (Map<String,Object> term : terms) {
             String preferred = normalize((String) term.get("preferred_term"));
             if (input.equals(preferred)) candidates.add(new Candidate(term, "EXACT", 1.0));
             else {
-                boolean synonym = Arrays.stream((String[]) term.get("synonyms"))
-                    .map(MedicalCodingController::normalize).anyMatch(input::equals);
+                boolean synonym = Boolean.TRUE.equals(term.get("synonym_match"));
                 if (synonym) candidates.add(new Candidate(term, "SYNONYM", 0.95));
                 else if (preferred.startsWith(input) || input.startsWith(preferred))
                     candidates.add(new Candidate(term, "PREFIX", 0.80));
