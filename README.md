@@ -136,3 +136,8 @@ A license will be selected and added with the first implementation release.
 ## Phase 4 — Clinical Data Validation
 
 The backend now includes study-scoped configurable numeric RANGE edit checks. See [Phase 4 implementation notes](backend/PHASE-4.md) for endpoints, example requests, test coverage and current limitations. This is a development-only data-quality feature; use synthetic data.
+
+
+## Phase 5 — Clinical anomaly screening
+
+Added a deterministic participant-baseline anomaly screening endpoint using median/MAD statistics, with pending human-review records in `ai_review_logs`. See [Phase 5 notes](backend/PHASE-5.md). This is statistical screening, not a trained ML or diagnostic model.
