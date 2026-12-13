@@ -115,8 +115,14 @@ public class AiReviewController {
             Map<String,Object> output = new LinkedHashMap<>();
             output.put("status",suggestion.status()); output.put("suggestion",suggestion.text());
             output.put("note",suggestion.note());
-            output.put("protocolReferences",refs.stream().map(r -> Map.of("documentCode",r.documentCode(),
-                "documentTitle",r.documentTitle(),"sectionReference",r.sectionReference(),"chunkId",r.id())).toList());
+            output.put("protocolReferences",refs.stream().map(r -> {
+                Map<String,Object> ref = new LinkedHashMap<>();
+                ref.put("documentCode",r.documentCode());
+                ref.put("documentTitle",r.documentTitle());
+                ref.put("sectionReference",r.sectionReference());
+                ref.put("chunkId",r.id());
+                return ref;
+            }).toList());
             String json=mapper.writeValueAsString(output);
             String hash=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
                 .digest(mapper.writeValueAsBytes(source)));
