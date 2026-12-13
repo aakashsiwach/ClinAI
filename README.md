@@ -166,3 +166,8 @@ Added read-only study analytics APIs for study KPIs, site comparisons, validatio
 ## Phase 10 — Agentic AI Workflow Orchestration
 
 Added a bounded validation-review workflow: load a flagged finding, retrieve approved protocol references, generate a neutral draft, persist workflow steps and pause for human approval. Decisions are audited; no autonomous clinical data changes or treatment recommendations. See [Phase 10 notes](backend/PHASE-10.md).
+
+
+## Phase 11 — eCRF Form Builder and Clinical Data Capture
+
+Added versioned study-scoped eCRF form definitions, schema-based submission validation, participant/visit ownership checks, clinical observation extraction, read APIs and audit events. See [Phase 11 notes](backend/PHASE-11.md). This is a synthetic-data development scaffold; amendments, electronic signatures and GxP validation are not implemented.
