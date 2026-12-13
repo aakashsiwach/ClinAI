@@ -171,3 +171,8 @@ Added a bounded validation-review workflow: load a flagged finding, retrieve app
 ## Phase 11 — eCRF Form Builder and Clinical Data Capture
 
 Added versioned study-scoped eCRF form definitions, schema-based submission validation, participant/visit ownership checks, clinical observation extraction, read APIs and audit events. See [Phase 11 notes](backend/PHASE-11.md). This is a synthetic-data development scaffold; amendments, electronic signatures and GxP validation are not implemented.
+
+
+## Phase 12 — Controlled eCRF Amendments and Electronic Signatures
+
+Added reasoned amendment requests, reviewer approve/reject workflow, password re-authenticated signature metadata, immutable submission version creation, observation supersession and audit events. See [Phase 12 notes](backend/PHASE-12.md). This is an educational scaffold, not a validated 21 CFR Part 11 implementation.
