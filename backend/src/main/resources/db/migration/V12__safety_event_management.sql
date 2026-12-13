@@ -14,7 +14,7 @@ CREATE TABLE safety_events (
  reviewer_assessment TEXT, reviewed_at TIMESTAMPTZ,
  created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
  FOREIGN KEY(site_id,study_id) REFERENCES trial_sites(id,study_id),
- FOREIGN KEY(participant_id,site_id,study_id) REFERENCES participants(id,site_id,study_id),
+ FOREIGN KEY(participant_id,study_id) REFERENCES participants(id,study_id),
  CHECK(end_date IS NULL OR end_date>=onset_date),
  CHECK(NOT serious OR cardinality(seriousness_criteria)>0),
  UNIQUE(id,study_id));
