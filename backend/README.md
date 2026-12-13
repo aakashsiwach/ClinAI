@@ -76,3 +76,8 @@ Registration is open only for local development. Before deployment, add invitati
 ## Phase 4 — Clinical data validation
 
 See [PHASE-4.md](PHASE-4.md). Endpoints: `POST/GET /api/v1/studies/{studyId}/validation/rules` and `POST /api/v1/studies/{studyId}/validation/evaluate/{observationId}`. Only numeric RANGE rules are currently implemented. Rules require study EDIT access; evaluation requires REVIEW access. Configure study- and lab-approved ranges; these checks are not diagnoses.
+
+
+## Phase 5 — Clinical anomaly screening
+
+See [PHASE-5.md](PHASE-5.md). Endpoint: `POST /api/v1/studies/{studyId}/anomaly-detection/observations/{observationId}/evaluate`. Requires study REVIEW access. Uses a participant-specific historical baseline, minimum five prior numeric observations, and a robust z-score threshold of 3.5. Results are persisted as pending human review in `ai_review_logs`.
