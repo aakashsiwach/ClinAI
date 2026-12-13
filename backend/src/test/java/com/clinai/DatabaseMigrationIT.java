@@ -53,11 +53,11 @@ class DatabaseMigrationIT {
             RETURNING id
             """, UUID.class, studyId);
 
-        Integer sequence = jdbc.queryForObject(
-                "SELECT chain_sequence FROM audit_logs WHERE id=?", Integer.class, eventId);
+        Long sequence = jdbc.queryForObject(
+                "SELECT chain_sequence FROM audit_logs WHERE id=?", Long.class, eventId);
         String hash = jdbc.queryForObject(
                 "SELECT event_hash FROM audit_logs WHERE id=?", String.class, eventId);
-        assertThat(sequence).isEqualTo(1);
+        assertThat(sequence).isEqualTo(1L);
         assertThat(hash).hasSize(64);
 
         assertThatThrownBy(() -> jdbc.update(
