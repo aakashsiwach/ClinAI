@@ -111,3 +111,8 @@ See [PHASE-10.md](PHASE-10.md). Endpoints: `POST /api/v1/studies/{studyId}/agent
 ## Phase 11 — eCRF Form Builder and Clinical Data Capture
 
 See [PHASE-11.md](PHASE-11.md). Endpoints are under `/api/v1/studies/{studyId}/ecrf`: form create/list/detail/activation and submission create/list/detail. Form authoring and submission require EDIT; reads require READ. Supports TEXT/NUMBER fields and extracts configured observation codes into `clinical_observations`.
+
+
+## Phase 12 — Controlled eCRF Amendments and Electronic Signatures
+
+See [PHASE-12.md](PHASE-12.md). Endpoints are under `/api/v1/studies/{studyId}/ecrf/amendments`. EDIT requests an amendment; REVIEW approves/rejects with password re-authentication. Approval creates a new submission version and supersedes derived observations. Migration: `V7__ecrf_amendments_and_signatures.sql`.
