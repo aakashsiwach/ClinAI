@@ -1,6 +1,6 @@
 # ClinAI Backend
 
-Spring Boot 3.4.3 / Java 21 REST API for synthetic clinical-trial data. The backend includes JWT authentication, study-scoped access checks, Flyway-managed PostgreSQL schema, and the phase 1–50 workflows documented in this directory.
+Spring Boot 3.4.3 / Java 21 REST API for synthetic clinical-trial data. Flyway manages PostgreSQL migrations; Hibernate validates mapped schema at startup.
 
 ## Prerequisites
 
@@ -20,46 +20,36 @@ export JWT_SECRET="$(openssl rand -base64 32)"
 mvn spring-boot:run
 ```
 
-Optional AI provider configuration:
+Public self-registration is disabled by default. For a controlled local demo only, set `APP_AUTH_REGISTRATION_ENABLED=true`. Never enable public registration on an internet-facing deployment without an invitation/approval workflow, rate limiting, monitoring and abuse controls.
 
-```bash
-export APP_AI_BASE_URL='<OpenAI-compatible-base-url>'
-export APP_AI_API_KEY='<secret>'
-export APP_AI_MODEL='<model-name>'
-export APP_AI_TIMEOUT_SECONDS=30
-```
-
-Do not commit secrets or use real patient data. AI provider settings may remain empty when AI-assisted endpoints are not being exercised.
-
-Flyway applies src/main/resources/db/migration/V1__... through V50__... at startup. Hibernate uses ddl-auto: validate; schema/entity mismatches will prevent startup.
+Optional AI provider configuration: `APP_AI_BASE_URL`, `APP_AI_API_KEY`, `APP_AI_MODEL`, `APP_AI_TIMEOUT_SECONDS`. Do not commit secrets or use real patient data.
 
 ## Security model
 
-- POST /api/v1/auth/register and POST /api/v1/auth/login are public.
+- `POST /api/v1/auth/register` and `POST /api/v1/auth/login` are public routes; registration is feature-flagged off by default.
 - Other API routes require a JWT bearer token.
-- Passwords are hashed with BCrypt.
-- Study-scoped controllers call StudyAccessService for READ / EDIT / REVIEW checks; ADMIN users receive cross-study access.
-- Self-registration assigns DATA_MANAGER, but does not itself grant access to a study.
-- JWT secret is required through JWT_SECRET; expiration defaults to one hour.
+- Passwords use BCrypt; JWT_SECRET must be Base64 that decodes to at least 32 bytes.
+- Token lifetime is limited to 1 second–24 hours (default one hour).
+- Study-scoped controllers enforce READ / EDIT / REVIEW; ADMIN users receive cross-study access.
+- Study creation requires platform ADMIN; self-registration does not grant study access.
+- There is no refresh/revocation, MFA, password reset, account lockout or distributed login rate limiter yet. Add these before external deployment.
 
-Public registration is currently enabled and no rate limiting, MFA, refresh/revocation flow, password reset or lockout mechanism is established here. Restrict registration and add these controls before any internet-facing deployment. Review each controller for explicit study authorization; the presence of a global authenticated filter alone is not a substitute for per-study authorization.
+## Database integrity
 
-## Health
+Migration V51 adds composite foreign keys to prevent cross-study references for visit-window assessments, monitoring escalations, CAPA effectiveness checks, site delegations and SDV records. It will fail if existing data contains cross-study relationships; reconcile those records explicitly before deployment. Earlier modules still need a full composite-FK inventory.
 
-- GET /actuator/health
-
-## Phase documentation
-
-See PHASE-1.md through PHASE-50.md. Each phase note describes delivered scope and known limitations. The phase notes are implementation summaries, not test or regulatory-validation evidence.
-
-## Build and test
+## Build, unit tests and migration integration test
 
 ```bash
 mvn clean verify
 ```
 
-Run against a clean disposable PostgreSQL database to verify Flyway migrations and Hibernate mappings. The repository currently has only a small number of unit tests; add controller, authorization, migration and integration tests before treating the system as production-ready.
+Unit tests run during the test phase. The Failsafe integration test `DatabaseMigrationIT` starts the application against PostgreSQL and verifies Flyway history, study-scoped constraints and audit triggers. Set DB_URL, DB_USERNAME, DB_PASSWORD and JWT_SECRET before running verify. GitHub Actions supplies a disposable PostgreSQL service for this test.
 
-## Regulatory and data boundary
+## Audit trail
 
-ClinAI is an educational development scaffold. It is not validated for GxP, 21 CFR Part 11, HIPAA production processing, or clinical decision-making. Use synthetic data only.
+The audit table has insert-time per-study hash chaining and database triggers that reject UPDATE and DELETE. This detects tampering but is not independently tamper-proof against a database owner/superuser. Production designs should export signed checkpoints to independently controlled immutable storage and monitor privileged database access.
+
+## Phase documentation and regulatory boundary
+
+See PHASE-1.md through PHASE-50.md. ClinAI is an educational development scaffold, not validated for GxP, 21 CFR Part 11, HIPAA production processing or clinical decision-making. Use synthetic data only.

@@ -4,7 +4,7 @@ spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/clinai}
     username: ${DB_USERNAME:clinai}
-    password: ${DB_PASSWORD:clinai_dev_only}
+    password: ${DB_PASSWORD}
   jpa:
     hibernate:
       ddl-auto: validate
@@ -24,11 +24,13 @@ management:
         include: health,info
 
 app:
+  auth:
+    # Public self-registration is disabled by default; enable only for controlled local demos.
+    registration-enabled: ${APP_AUTH_REGISTRATION_ENABLED:false}
   jwt:
-    # Set a unique 256-bit Base64 secret through the JWT_SECRET environment variable.
+    # Supply a unique Base64-encoded 256-bit secret through JWT_SECRET.
     secret: ${JWT_SECRET}
     expiration-ms: ${JWT_EXPIRATION_MS:3600000}
-
   ai:
     base-url: ${APP_AI_BASE_URL:}
     api-key: ${APP_AI_API_KEY:}

@@ -1,20 +1,71 @@
 package com.clinai.auth;
-import com.clinai.security.JwtService; import com.clinai.user.*; import jakarta.validation.Valid; import jakarta.validation.constraints.*;
-import org.springframework.http.HttpStatus; import org.springframework.security.authentication.*; import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.web.bind.annotation.*; import org.springframework.web.server.ResponseStatusException; import java.util.List;
-@RestController @RequestMapping("/api/v1/auth") public class AuthController {
-private final AppUserRepository users;private final RoleRepository roles;private final PasswordEncoder encoder;private final AuthenticationManager manager;private final JwtService jwt;
-public AuthController(AppUserRepository u,RoleRepository r,PasswordEncoder e,AuthenticationManager m,JwtService j){users=u;roles=r;encoder=e;manager=m;jwt=j;}
-@PostMapping("/register") @ResponseStatus(HttpStatus.CREATED) public AuthResponse register(@Valid @RequestBody RegisterRequest q){
-String email=q.email().trim().toLowerCase();if(users.existsByEmailIgnoreCase(email))throw new ResponseStatusException(HttpStatus.CONFLICT,"Email already registered");
-Role role=roles.findByName("DATA_MANAGER").orElseThrow(()->new IllegalStateException("Role migration missing"));
-return response(users.save(new AppUser(email,q.displayName().trim(),encoder.encode(q.password()),role)));}
-@PostMapping("/login") public AuthResponse login(@Valid @RequestBody LoginRequest q){
-try{manager.authenticate(new UsernamePasswordAuthenticationToken(q.email().trim().toLowerCase(),q.password()));}
-catch(AuthenticationException e){throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Invalid email or password");}
-return response(users.findByEmailIgnoreCase(q.email().trim()).orElseThrow());}
-private AuthResponse response(AppUser u){return new AuthResponse(jwt.generate(u.getEmail()),"Bearer",u.getEmail(),u.getDisplayName(),u.getRoles().stream().map(Role::getName).toList());}
-public record RegisterRequest(@NotBlank @Email String email,@NotBlank @Size(min=2,max=120) String displayName,@NotBlank @Size(min=12,max=72) String password){}
-public record LoginRequest(@NotBlank @Email String email,@NotBlank String password){}
-public record AuthResponse(String accessToken,String tokenType,String email,String displayName,List<String> roles){}
+
+import com.clinai.security.JwtService;
+import com.clinai.user.*;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.*;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1/auth")
+public class AuthController {
+    private final AppUserRepository users;
+    private final RoleRepository roles;
+    private final PasswordEncoder encoder;
+    private final AuthenticationManager manager;
+    private final JwtService jwt;
+    private final boolean registrationEnabled;
+
+    public AuthController(AppUserRepository users, RoleRepository roles, PasswordEncoder encoder,
+                          AuthenticationManager manager, JwtService jwt,
+                          @Value("${app.auth.registration-enabled:false}") boolean registrationEnabled) {
+        this.users = users; this.roles = roles; this.encoder = encoder;
+        this.manager = manager; this.jwt = jwt; this.registrationEnabled = registrationEnabled;
+    }
+
+    @PostMapping("/register")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
+        if (!registrationEnabled) throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                "Public registration is disabled. Ask a ClinAI administrator for an account.");
+        String email = request.email().trim().toLowerCase();
+        if (users.existsByEmailIgnoreCase(email))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered");
+        Role role = roles.findByName("DATA_MANAGER")
+                .orElseThrow(() -> new IllegalStateException("Role migration missing"));
+        AppUser saved = users.save(new AppUser(email, request.displayName().trim(),
+                encoder.encode(request.password()), role));
+        return response(saved);
+    }
+
+    @PostMapping("/login")
+    public AuthResponse login(@Valid @RequestBody LoginRequest request) {
+        String email = request.email().trim().toLowerCase();
+        try { manager.authenticate(new UsernamePasswordAuthenticationToken(email, request.password())); }
+        catch (AuthenticationException exception) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
+        }
+        AppUser user = users.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password"));
+        return response(user);
+    }
+
+    private AuthResponse response(AppUser user) {
+        return new AuthResponse(jwt.generate(user.getEmail()), "Bearer", user.getEmail(),
+                user.getDisplayName(), user.getRoles().stream().map(Role::getName).toList());
+    }
+
+    public record RegisterRequest(@NotBlank @Email @Size(max = 254) String email,
+            @NotBlank @Size(min = 2, max = 120) String displayName,
+            @NotBlank @Size(min = 12, max = 72) String password) {}
+    public record LoginRequest(@NotBlank @Email @Size(max = 254) String email,
+            @NotBlank @Size(max = 72) String password) {}
+    public record AuthResponse(String accessToken, String tokenType, String email,
+            String displayName, List<String> roles) {}
 }
