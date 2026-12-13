@@ -161,3 +161,8 @@ Added a study-scoped MedDRA / WHO Drug dictionary import and candidate coding wo
 ## Phase 9 — Clinical Risk and Quality Analytics
 
 Added read-only study analytics APIs for study KPIs, site comparisons, validation trends, unresolved query aging, medical coding workload and AI review workload. See [Phase 9 notes](backend/PHASE-9.md). Metrics are descriptive operational indicators, not a validated clinical or site-risk score.
+
+
+## Phase 10 — Agentic AI Workflow Orchestration
+
+Added a bounded validation-review workflow: load a flagged finding, retrieve approved protocol references, generate a neutral draft, persist workflow steps and pause for human approval. Decisions are audited; no autonomous clinical data changes or treatment recommendations. See [Phase 10 notes](backend/PHASE-10.md).
