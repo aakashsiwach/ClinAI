@@ -44,3 +44,7 @@ CREATE TABLE electronic_signatures (
 );
 CREATE INDEX idx_electronic_signatures_study_time
     ON electronic_signatures(study_id,signed_at DESC);
+
+-- Only one open correction proposal may target a given immutable submission.
+CREATE UNIQUE INDEX uq_ecrf_one_pending_amendment
+    ON ecrf_amendments(original_submission_id) WHERE status='PENDING';
