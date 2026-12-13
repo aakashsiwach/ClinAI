@@ -106,3 +106,8 @@ See [PHASE-9.md](PHASE-9.md). Read-only endpoints: `GET /api/v1/studies/{studyId
 ## Phase 10 — Agentic AI Workflow Orchestration
 
 See [PHASE-10.md](PHASE-10.md). Endpoints: `POST /api/v1/studies/{studyId}/agent-workflows/validation-review/{validationResultId}`, `GET /api/v1/studies/{studyId}/agent-workflows`, `GET /api/v1/studies/{studyId}/agent-workflows/{runId}`, and `POST /api/v1/studies/{studyId}/agent-workflows/{runId}/decision`. Creation/decision require REVIEW; listing/detail require READ.
+
+
+## Phase 11 — eCRF Form Builder and Clinical Data Capture
+
+See [PHASE-11.md](PHASE-11.md). Endpoints are under `/api/v1/studies/{studyId}/ecrf`: form create/list/detail/activation and submission create/list/detail. Form authoring and submission require EDIT; reads require READ. Supports TEXT/NUMBER fields and extracts configured observation codes into `clinical_observations`.
