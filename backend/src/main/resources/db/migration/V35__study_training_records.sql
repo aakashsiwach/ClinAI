@@ -1,0 +1,2 @@
+-- ClinAI V35__study_training_records.sql
+CREATE TABLE study_training_records(id UUID PRIMARY KEY DEFAULT gen_random_uuid(),study_id UUID NOT NULL REFERENCES studies(id),user_id UUID NOT NULL REFERENCES app_users(id),training_code TEXT NOT NULL,title TEXT NOT NULL,completed_on DATE NOT NULL,expires_on DATE,certificate_reference TEXT,verified_by UUID REFERENCES app_users(id),status TEXT NOT NULL DEFAULT 'RECORDED' CHECK(status IN ('RECORDED','VERIFIED','REJECTED')),created_at TIMESTAMPTZ NOT NULL DEFAULT now(),CHECK(expires_on IS NULL OR expires_on>=completed_on));

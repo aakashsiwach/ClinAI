@@ -214,3 +214,19 @@ Added controlled randomization schemes, preloaded allocation slots, stratified a
 ## Phase 20 — Specimen Collection and Chain of Custody
 
 Added specimen type setup, participant/visit-linked collection, lifecycle event history, location and temperature capture, and audit events. This is not a validated LIMS. See [Phase 20 notes](backend/PHASE-20.md).
+
+
+## Phases 31–40 — Study Operations and Governance
+
+- **31 Consent lifecycle:** versioned consent forms and participant consent/withdrawal history. No e-signature implementation.
+- **32 Delegation log:** site-scoped staff duty assignments and revocation.
+- **33 Source data verification:** SDV outcome tracking and discrepancy recording.
+- **34 Data freeze:** controlled freeze request, approval and release tracking; does not technically block writes.
+- **35 Training records:** study staff training completion, expiry and verification.
+- **36 Risk review actions:** human review and follow-up tracking for operational signals.
+- **37 Coding review history:** human coding decisions with terminology/dictionary version provenance.
+- **38 Protocol amendment register:** amendment version and reviewer lifecycle.
+- **39 Deviation impact assessment:** structured reviewer assessment linked to protocol deviations.
+- **40 Study data dictionary:** versioned variable metadata and controlled values.
+
+See `backend/PHASE-31.md` through `backend/PHASE-40.md` for scope and limitations. These are educational workflows using synthetic data, not validated regulated-system functionality.
