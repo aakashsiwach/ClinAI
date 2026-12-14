@@ -16,9 +16,10 @@ public class AuditTrailController {
     private final JdbcTemplate jdbc;
     private final StudyAccessService access;\n    private final AuditCheckpointVerifier checkpointVerifier;
 
-    public AuditTrailController(JdbcTemplate jdbc, StudyAccessService access) {
+    public AuditTrailController(JdbcTemplate jdbc, StudyAccessService access, AuditCheckpointVerifier checkpointVerifier) {
         this.jdbc = jdbc;
         this.access = access;
+        this.checkpointVerifier = checkpointVerifier;
     }
 
     @GetMapping
