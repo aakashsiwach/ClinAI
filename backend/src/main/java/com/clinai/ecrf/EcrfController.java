@@ -94,7 +94,7 @@ public class EcrfController {
     @Transactional
     public Map<String, Object> submit(@PathVariable UUID studyId,
             @Valid @RequestBody SubmissionRequest request, Authentication auth) {
-        access.requireAccess(studyId, auth.getName(), "EDIT");
+        requireParticipantSiteAccess(studyId, request.participantId(), auth.getName(), "EDIT");
         Map<String, Object> form = findForm(studyId, request.formDefinitionId());
         if (!Boolean.TRUE.equals(form.get("is_active"))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Form is inactive");
@@ -132,7 +132,7 @@ public class EcrfController {
     public List<Map<String, Object>> listSubmissions(@PathVariable UUID studyId,
             @RequestParam(required = false) UUID participantId,
             @RequestParam(required = false) UUID visitId, Authentication auth) {
-        access.requireAccess(studyId, auth.getName(), "READ");
+        if(participantId!=null){requireParticipantSiteAccess(studyId,participantId,auth.getName(),"READ");}else if(visitId!=null){UUID participantIdForVisit=jdbc.query("SELECT participant_id FROM participant_visits WHERE id=? AND study_id=?",rs->rs.next()?rs.getObject(1,UUID.class):null,visitId,studyId);if(participantIdForVisit==null)throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Visit not found");requireParticipantSiteAccess(studyId,participantIdForVisit,auth.getName(),"READ");}else{access.requireAccess(studyId,auth.getName(),"READ");}
         return jdbc.queryForList("""
             SELECT id,study_id,participant_id,visit_id,form_definition_id,submitted_by,
                 submitted_at,version,created_at
@@ -146,9 +146,9 @@ public class EcrfController {
     @GetMapping("/submissions/{submissionId}")
     public Map<String, Object> getSubmission(@PathVariable UUID studyId,
             @PathVariable UUID submissionId, Authentication auth) {
-        access.requireAccess(studyId, auth.getName(), "READ");
+        Map<String,Object> submission;
         try {
-            return jdbc.queryForMap("""
+            submission = jdbc.queryForMap("""
                 SELECT id,study_id,participant_id,visit_id,form_definition_id,submitted_by,
                     submitted_at,data_json,version,created_at
                 FROM ecrf_submissions WHERE id=? AND study_id=?
@@ -156,6 +156,15 @@ public class EcrfController {
         } catch (org.springframework.dao.EmptyResultDataAccessException ex) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Submission not found");
         }
+        requireParticipantSiteAccess(studyId, (UUID) submission.get("participant_id"), auth.getName(), "READ");
+        return submission;
+    }
+
+    private void requireParticipantSiteAccess(UUID studyId, UUID participantId, String email, String level) {
+        UUID siteId = jdbc.query("SELECT site_id FROM participants WHERE id=? AND study_id=?",
+                rs -> rs.next() ? rs.getObject(1, UUID.class) : null, participantId, studyId);
+        if (siteId == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Participant not found");
+        access.requireSiteAccess(studyId, siteId, email, level);
     }
 
     private int persistObservations(UUID studyId, SubmissionRequest request, UUID submissionId,
