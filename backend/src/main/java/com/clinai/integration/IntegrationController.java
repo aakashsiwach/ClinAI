@@ -39,12 +39,21 @@ public class IntegrationController {
  @PostMapping("/messages") @ResponseStatus(HttpStatus.ACCEPTED) @Transactional
  public Map<String,Object> message(@PathVariable UUID studyId,@Valid @RequestBody MessageRequest r,Authentication a){
   access.requireAccess(studyId,a.getName(),"EDIT");if(!"OUTBOUND".equals(r.direction()))throw bad("Only outbound messages can be submitted through this API");
-  if(jdbc.queryForObject("SELECT count(*) FROM integration_endpoints WHERE id=? AND study_id=? AND is_active=true",Integer.class,r.endpointId(),studyId)!=1)throw bad("Active integration endpoint not found in study");
-  JsonNode payload;try{payload=mapper.readTree(r.payloadJson());if(payload==null||!payload.isObject())throw new IllegalArgumentException();}catch(Exception e){throw bad("payloadJson must be a valid JSON object");}
+  Map<String,Object> endpoint=jdbc.queryForMap("SELECT format FROM integration_endpoints WHERE id=? AND study_id=? AND is_active=true",r.endpointId(),studyId);
+  String format=(String)endpoint.get("format");if(!Set.of("JSON","FHIR_R4").contains(format))throw bad("Outbound delivery currently supports JSON and FHIR_R4 only");
+  JsonNode payload;try{payload=mapper.readTree(r.payloadJson());if(payload==null||!payload.isObject())throw new IllegalArgumentException();if("FHIR_R4".equals(format)&&!payload.hasNonNull("resourceType"))throw new IllegalArgumentException();}catch(Exception e){throw bad("payloadJson must be a valid JSON object; FHIR_R4 requires resourceType");}
   String hash;try{hash=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(r.payloadJson().getBytes(java.nio.charset.StandardCharsets.UTF_8)));}catch(Exception e){throw new IllegalStateException(e);}
   UUID id=jdbc.queryForObject("INSERT INTO integration_messages(study_id,endpoint_id,direction,message_type,status,correlation_id,payload_hash,payload_json,next_attempt_at) VALUES(?,?, 'OUTBOUND',?,'QUEUED',?,?,?::jsonb,now()) RETURNING id",UUID.class,studyId,r.endpointId(),r.messageType(),r.correlationId(),hash,r.payloadJson());
   audit(studyId,actor(a.getName()),"INTEGRATION_MESSAGE_QUEUED","INTEGRATION_MESSAGE",id,Map.of("direction","OUTBOUND","payloadHash",hash));
   return jdbc.queryForMap("SELECT id,study_id,endpoint_id,direction,message_type,status,correlation_id,payload_hash,created_at FROM integration_messages WHERE id=?",id);
+ }
+ @PostMapping("/messages/{id}/retry") @Transactional
+ public Map<String,Object> retry(@PathVariable UUID studyId,@PathVariable UUID id,Authentication a){
+  access.requireAccess(studyId,a.getName(),"ADMIN");
+  int n=jdbc.update("UPDATE integration_messages SET status='QUEUED',attempt_count=0,next_attempt_at=now(),error_summary=NULL,processed_at=NULL WHERE id=? AND study_id=? AND direction='OUTBOUND' AND status='FAILED'",id,studyId);
+  if(n!=1)throw new ResponseStatusException(HttpStatus.CONFLICT,"Only failed outbound messages can be retried");
+  audit(studyId,actor(a.getName()),"INTEGRATION_MESSAGE_REQUEUED","INTEGRATION_MESSAGE",id,Map.of());
+  return jdbc.queryForMap("SELECT id,status,attempt_count,next_attempt_at FROM integration_messages WHERE id=?",id);
  }
  @GetMapping("/messages") public List<Map<String,Object>> messages(@PathVariable UUID studyId,Authentication a){access.requireAccess(studyId,a.getName(),"READ");return jdbc.queryForList("SELECT id,study_id,endpoint_id,direction,message_type,status,correlation_id,payload_hash,error_summary,attempt_count,created_at,processed_at FROM integration_messages WHERE study_id=? ORDER BY created_at DESC",studyId);}
  private URI parseHttps(String raw){try{URI u=URI.create(raw);if(!"https".equalsIgnoreCase(u.getScheme())||u.getHost()==null||u.getUserInfo()!=null||u.getFragment()!=null)throw new IllegalArgumentException();return u;}catch(Exception e){throw bad("Integration endpoint must be an HTTPS URL without userinfo or fragment");}}
