@@ -5,6 +5,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import com.clinai.security.StudyAccessService;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -13,6 +15,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @SpringBootTest
 class DatabaseMigrationIT {
     @Autowired JdbcTemplate jdbc;
+    @Autowired StudyAccessService studyAccess;
 
     @Test
     void allFlywayMigrationsAndStudyIsolationConstraintsAreInstalled() {
@@ -121,6 +124,38 @@ class DatabaseMigrationIT {
             VALUES (?, 'Study isolation integration test', '1.0', 'DRAFT')
             RETURNING id
             """, UUID.class, prefix + UUID.randomUUID());
+    }
+
+    @Test
+    @Transactional
+    void siteScopedGrantAllowsOnlyItsSiteAndNeverStudyWideAccess() {
+        UUID studyId = createStudy("IT-SITE-AUTH-");
+        UUID siteA = jdbc.queryForObject("""
+            INSERT INTO trial_sites(study_id,site_code,name,country_code)
+            VALUES (?, 'AUTH-A', 'Authorized Site', 'IN')
+            RETURNING id
+            """, UUID.class, studyId);
+        UUID siteB = jdbc.queryForObject("""
+            INSERT INTO trial_sites(study_id,site_code,name,country_code)
+            VALUES (?, 'AUTH-B', 'Other Site', 'IN')
+            RETURNING id
+            """, UUID.class, studyId);
+        String email = "site-user-" + UUID.randomUUID() + "@example.test";
+        UUID userId = jdbc.queryForObject("""
+            INSERT INTO app_users(email,display_name,password_hash)
+            VALUES (?, 'Site User', 'not-a-real-password-hash')
+            RETURNING id
+            """, UUID.class, email);
+        jdbc.update("""
+            INSERT INTO study_user_access(study_id,user_id,site_id,access_level)
+            VALUES (?, ?, ?, 'EDIT')
+            """, studyId, userId, siteA);
+
+        studyAccess.requireSiteAccess(studyId, siteA, email, "EDIT");
+        assertThatThrownBy(() -> studyAccess.requireSiteAccess(studyId, siteB, email, "READ"))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> studyAccess.requireAccess(studyId, email, "READ"))
+                .isInstanceOf(AccessDeniedException.class);
     }
 
     @Test
