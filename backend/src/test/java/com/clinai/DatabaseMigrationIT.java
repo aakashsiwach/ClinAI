@@ -5,6 +5,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceUtils;
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.Savepoint;
+import java.sql.SQLException;
 import com.clinai.security.StudyAccessService;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @SpringBootTest
 class DatabaseMigrationIT {
     @Autowired JdbcTemplate jdbc;
+    @Autowired DataSource dataSource;
     @Autowired StudyAccessService studyAccess;
     @Autowired com.clinai.security.RefreshTokenService refreshTokens;
 
@@ -144,10 +150,8 @@ class DatabaseMigrationIT {
             INSERT INTO audit_checkpoint_receipts(study_id,chain_sequence,event_hash,checkpoint_payload,signature,external_receipt)
             VALUES(?,?,?, '{}'::jsonb,?,?) RETURNING id
             """,UUID.class,studyId,sequence,hash,"test-signature","receipt-"+UUID.randomUUID());
-        assertThatThrownBy(() -> jdbc.update("UPDATE audit_checkpoint_receipts SET external_receipt='changed' WHERE id=?",receiptId))
-                .isInstanceOf(DataAccessException.class);
-        assertThatThrownBy(() -> jdbc.update("DELETE FROM audit_checkpoint_receipts WHERE id=?",receiptId))
-                .isInstanceOf(DataAccessException.class);
+        assertBlocked(() -> jdbc.update("UPDATE audit_checkpoint_receipts SET external_receipt='changed' WHERE id=?",receiptId));
+        assertBlocked(() -> jdbc.update("DELETE FROM audit_checkpoint_receipts WHERE id=?",receiptId));
     }
 
     @Test
@@ -182,6 +186,23 @@ class DatabaseMigrationIT {
             ) VALUES (?, ?, ?, 'SDV', 'Cross-study attempt', ?, CURRENT_DATE)
             """, studyB, siteA, userId, userId))
             .isInstanceOf(DataAccessException.class);
+    }
+
+    private void assertBlocked(Runnable operation) {
+        Connection connection = DataSourceUtils.getConnection(dataSource);
+        try {
+            Savepoint savepoint = connection.setSavepoint();
+            try {
+                assertThatThrownBy(operation::run).isInstanceOf(DataAccessException.class);
+            } finally {
+                connection.rollback(savepoint);
+                connection.releaseSavepoint(savepoint);
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Could not restore integration-test savepoint", e);
+        } finally {
+            DataSourceUtils.releaseConnection(connection, dataSource);
+        }
     }
 
     private UUID createStudy(String prefix) {
@@ -280,12 +301,8 @@ class DatabaseMigrationIT {
             RETURNING id
             """, UUID.class, studyId, participantId, userId, userId);
 
-        assertThatThrownBy(() -> jdbc.update(
-                "UPDATE participants SET status='WITHDRAWN' WHERE id=?", participantId))
-                .isInstanceOf(DataAccessException.class);
-        assertThatThrownBy(() -> jdbc.update(
-                "UPDATE participants SET site_id=? WHERE id=?", otherSiteId, participantId))
-                .isInstanceOf(DataAccessException.class);
+        assertBlocked(() -> jdbc.update("UPDATE participants SET status='WITHDRAWN' WHERE id=?", participantId));
+        assertBlocked(() -> jdbc.update("UPDATE participants SET site_id=? WHERE id=?", otherSiteId, participantId));
 
         jdbc.update("UPDATE study_data_freezes SET status='RELEASED',released_by=?,released_at=now() WHERE id=?",
                 userId, freezeId);
@@ -312,9 +329,7 @@ class DatabaseMigrationIT {
             RETURNING id
             """, UUID.class, studyId, siteId, userId, userId);
 
-        assertThatThrownBy(() -> jdbc.update(
-                "UPDATE trial_sites SET name='Changed while frozen' WHERE id=?", siteId))
-                .isInstanceOf(DataAccessException.class);
+        assertBlocked(() -> jdbc.update("UPDATE trial_sites SET name='Changed while frozen' WHERE id=?", siteId));
 
         jdbc.update("UPDATE study_data_freezes SET status='RELEASED',released_by=?,released_at=now() WHERE id=?",
                 userId, freezeId);
@@ -330,14 +345,11 @@ class DatabaseMigrationIT {
             RETURNING id
             """, UUID.class);
 
-        assertThatThrownBy(() -> jdbc.update("""
+        assertBlocked(() -> jdbc.update("""
             INSERT INTO trial_sites(study_id,site_code,name,country_code)
             VALUES (?, 'AFTER-CLOSE', 'Must be rejected', 'IN')
-            """, studyId))
-            .isInstanceOf(DataAccessException.class);
-        assertThatThrownBy(() -> jdbc.update(
-                "UPDATE studies SET status='ACTIVE' WHERE id=?", studyId))
-                .isInstanceOf(DataAccessException.class);
+            """, studyId));
+        assertBlocked(() -> jdbc.update("UPDATE studies SET status='ACTIVE' WHERE id=?", studyId));
     }
 
     @Test
@@ -360,12 +372,8 @@ class DatabaseMigrationIT {
         assertThat(sequence).isEqualTo(1L);
         assertThat(hash).hasSize(64);
 
-        assertThatThrownBy(() -> jdbc.update(
-                "UPDATE audit_logs SET reason='tampered' WHERE id=?", eventId))
-                .isInstanceOf(DataAccessException.class);
-        assertThatThrownBy(() -> jdbc.update(
-                "DELETE FROM audit_logs WHERE id=?", eventId))
-                .isInstanceOf(DataAccessException.class);
+        assertBlocked(() -> jdbc.update("UPDATE audit_logs SET reason='tampered' WHERE id=?", eventId));
+        assertBlocked(() -> jdbc.update("DELETE FROM audit_logs WHERE id=?", eventId));
         assertThat(jdbc.queryForObject(
                 "SELECT count(*) FROM audit_logs WHERE id=?", Integer.class, eventId)).isEqualTo(1);
     }
