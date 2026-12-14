@@ -41,10 +41,13 @@ public class ValidationController {
  }
  @PostMapping("/evaluate/{observationId}")
  public List<EvaluationResult> evaluate(@PathVariable UUID studyId,@PathVariable UUID observationId,Authentication auth){
-  access.requireAccess(studyId,auth.getName(),"REVIEW");
   Map<String,Object> obs;
   try{obs=jdbc.queryForMap("SELECT id,participant_id,visit_id,observation_code,value_numeric FROM clinical_observations WHERE id=? AND study_id=?",observationId,studyId);}
   catch(org.springframework.dao.EmptyResultDataAccessException e){throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Observation not found");}
+  UUID participantId=(UUID)obs.get("participant_id");
+  UUID siteId=jdbc.query("SELECT site_id FROM participants WHERE id=? AND study_id=?",rs->rs.next()?rs.getObject(1,UUID.class):null,participantId,studyId);
+  if(siteId==null)throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Participant not found");
+  access.requireSiteAccess(studyId,siteId,auth.getName(),"REVIEW");
   String code=(String)obs.get("observation_code"); Number raw=(Number)obs.get("value_numeric");
   Double value=raw==null?null:raw.doubleValue();
   List<Map<String,Object>> rules=jdbc.queryForList("SELECT id,rule_code,rule_config,severity FROM validation_rules WHERE study_id=? AND is_active=true",studyId);
