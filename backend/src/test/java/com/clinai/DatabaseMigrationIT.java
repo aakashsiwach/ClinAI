@@ -353,6 +353,7 @@ class DatabaseMigrationIT {
     }
 
     @Test
+    @Transactional
     void auditRowsAreChainedAndCannotBeUpdatedOrDeleted() {
         UUID studyId = jdbc.queryForObject("""
             INSERT INTO studies(protocol_code,title,protocol_version,status)
