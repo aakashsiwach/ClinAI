@@ -24,6 +24,6 @@ public class RefreshTokenService {
   if(changed!=1){jdbc.update("UPDATE refresh_tokens SET revoked_at=now() WHERE family_id=? AND revoked_at IS NULL",family);return null;}
   return new Rotation((UUID)row.get("user_id"),family,replacement);
  }
- public void revoke(String raw){jdbc.update("UPDATE refresh_tokens SET revoked_at=now() WHERE token_hash=? AND revoked_at IS NULL",TokenHashing.hash(raw));}
+ public void revokeFamily(UUID family){if(family!=null)jdbc.update("UPDATE refresh_tokens SET revoked_at=now() WHERE family_id=? AND revoked_at IS NULL",family);}\n public void revoke(String raw){jdbc.update("UPDATE refresh_tokens SET revoked_at=now() WHERE token_hash=? AND revoked_at IS NULL",TokenHashing.hash(raw));}
  public record Rotation(UUID userId,UUID familyId,String refreshToken){}
 }
