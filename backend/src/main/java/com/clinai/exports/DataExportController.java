@@ -36,7 +36,7 @@ public class DataExportController {
   UUID requester=(UUID)job.get("requested_by");if(!requester.equals(actor(a.getName())))access.requireAccess(studyId,a.getName(),"ADMIN");
   if(!"COMPLETED".equals(job.get("status"))||job.get("storage_reference")==null)throw new ResponseStatusException(HttpStatus.CONFLICT,"Export is not ready");
   if(Boolean.TRUE.equals(jdbc.queryForObject("SELECT expires_at<=now() FROM data_export_jobs WHERE id=?",Boolean.class,id)))throw new ResponseStatusException(HttpStatus.GONE,"Export has expired");
-  byte[] bytes=store.read((String)job.get("storage_reference"));
+  byte[] bytes=store.read((String)job.get("storage_reference"));String actualHash;try{actualHash=java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes));}catch(Exception e){throw new IllegalStateException(e);}if(!actualHash.equalsIgnoreCase(Objects.toString(job.get("artifact_sha256"),"")))throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,"Export integrity verification failed");
   jdbc.update("UPDATE data_export_jobs SET download_count=download_count+1 WHERE id=?",id);
   audit(studyId,actor(a.getName()),"DATA_EXPORT_DOWNLOADED",id,Map.of("sha256",Objects.toString(job.get("artifact_sha256"),"")));
   return ResponseEntity.ok().contentType(MediaType.parseMediaType("text/csv"))
