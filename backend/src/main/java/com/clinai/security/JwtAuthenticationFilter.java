@@ -36,7 +36,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             try {
                 String token = header.substring(7);
                 var tokenId = jwt.extractId(token);
-                if (!revocations.isRevoked(tokenId)) {
+                var sessionId = jwt.extractSessionId(token);
+                Boolean sessionActive = sessionId == null ? false : jdbc.queryForObject(
+                        "SELECT EXISTS(SELECT 1 FROM refresh_tokens WHERE family_id=? AND revoked_at IS NULL AND expires_at>now())",
+                        Boolean.class, sessionId);
+                if (!revocations.isRevoked(tokenId) && Boolean.TRUE.equals(sessionActive)) {
                     UserDetails user = users.loadUserByUsername(jwt.extractSubject(token));
                     Boolean passwordCurrent = jdbc.queryForObject("SELECT password_changed_at IS NULL OR password_changed_at <= ? FROM app_users WHERE lower(email)=lower(?) AND is_active=true", Boolean.class, jwt.extractIssuedAt(token), jwt.extractSubject(token));
                     if (user.isEnabled() && Boolean.TRUE.equals(passwordCurrent)) {
