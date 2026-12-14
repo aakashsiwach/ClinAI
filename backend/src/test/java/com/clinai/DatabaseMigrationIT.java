@@ -22,7 +22,7 @@ class DatabaseMigrationIT {
         Integer successful = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE success=true", Integer.class);
         // Current repository has V1-V25 and V31-V51; version numbers need not be contiguous.
-        assertThat(successful).isGreaterThanOrEqualTo(54);
+        assertThat(successful).isGreaterThanOrEqualTo(55);
 
 
         String countryCodeType = jdbc.queryForObject("""
@@ -156,6 +156,40 @@ class DatabaseMigrationIT {
                 .isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> studyAccess.requireAccess(studyId, email, "READ"))
                 .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    @Transactional
+    void approvedParticipantFreezeBlocksChangesUntilReleased() {
+        UUID studyId = createStudy("IT-FREEZE-");
+        UUID siteId = jdbc.queryForObject("""
+            INSERT INTO trial_sites(study_id,site_code,name,country_code)
+            VALUES (?, 'FREEZE-SITE', 'Freeze Site', 'IN') RETURNING id
+            """, UUID.class, studyId);
+        UUID participantId = jdbc.queryForObject("""
+            INSERT INTO participants(study_id,site_id,participant_code,status)
+            VALUES (?, ?, 'FREEZE-P-001', 'SCREENING') RETURNING id
+            """, UUID.class, studyId, siteId);
+        String email = "freeze-user-" + UUID.randomUUID() + "@example.test";
+        UUID userId = jdbc.queryForObject("""
+            INSERT INTO app_users(email,display_name,password_hash)
+            VALUES (?, 'Freeze User', 'not-a-real-password-hash') RETURNING id
+            """, UUID.class, email);
+        UUID freezeId = jdbc.queryForObject("""
+            INSERT INTO study_data_freezes(
+                study_id,freeze_scope,scope_id,reason,status,requested_by,reviewed_by,reviewed_at
+            ) VALUES (?, 'PARTICIPANT', ?, 'Integration test freeze', 'APPROVED', ?, ?, now())
+            RETURNING id
+            """, UUID.class, studyId, participantId, userId, userId);
+
+        assertThatThrownBy(() -> jdbc.update(
+                "UPDATE participants SET status='WITHDRAWN' WHERE id=?", participantId))
+                .isInstanceOf(DataAccessException.class);
+
+        jdbc.update("UPDATE study_data_freezes SET status='RELEASED',released_by=?,released_at=now() WHERE id=?",
+                userId, freezeId);
+        assertThat(jdbc.update(
+                "UPDATE participants SET status='WITHDRAWN' WHERE id=?", participantId)).isEqualTo(1);
     }
 
     @Test
