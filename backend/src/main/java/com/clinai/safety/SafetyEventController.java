@@ -21,7 +21,7 @@ public class SafetyEventController {
 
  @PostMapping @ResponseStatus(HttpStatus.CREATED) @Transactional
  public Map<String,Object> report(@PathVariable UUID studyId,@Valid @RequestBody EventRequest r,Authentication auth){
-  access.requireAccess(studyId,auth.getName(),"EDIT");
+  access.requireSiteAccess(studyId,r.siteId(),auth.getName(),"EDIT");
   if(r.endDate()!=null&&r.endDate().isBefore(r.onsetDate()))throw bad("endDate cannot be before onsetDate");
   requireParticipant(studyId,r.siteId(),r.participantId());
   String severity=upper(r.severity()), expectedness=upper(r.expectedness()), causality=upper(r.investigatorCausality()), outcome=upper(r.outcome());
@@ -42,14 +42,14 @@ public class SafetyEventController {
   return detail(studyId,id);
  }
  @GetMapping public List<Map<String,Object>> list(@PathVariable UUID studyId,@RequestParam(required=false) String status,@RequestParam(required=false) UUID siteId,@RequestParam(required=false) Boolean serious,Authentication auth){
-  access.requireAccess(studyId,auth.getName(),"READ");
+  if(siteId==null){access.requireAccess(studyId,auth.getName(),"READ");}else{access.requireSiteAccess(studyId,siteId,auth.getName(),"READ");}
   if(status!=null&&!Set.of("REPORTED","UNDER_REVIEW","FOLLOW_UP_REQUIRED","REVIEWED","CLOSED").contains(status))throw bad("Invalid status");
   return jdbc.queryForList("SELECT e.*,s.site_code,p.participant_code FROM safety_events e JOIN trial_sites s ON s.id=e.site_id AND s.study_id=e.study_id JOIN participants p ON p.id=e.participant_id AND p.study_id=e.study_id WHERE e.study_id=? AND (?::text IS NULL OR e.status=?) AND (?::uuid IS NULL OR e.site_id=?) AND (?::boolean IS NULL OR e.serious=?) ORDER BY e.created_at DESC",studyId,status,status,siteId,siteId,serious,serious);
  }
- @GetMapping("/{eventId}") public Map<String,Object> get(@PathVariable UUID studyId,@PathVariable UUID eventId,Authentication auth){access.requireAccess(studyId,auth.getName(),"READ");return detail(studyId,eventId);}
+ @GetMapping("/{eventId}") public Map<String,Object> get(@PathVariable UUID studyId,@PathVariable UUID eventId,Authentication auth){requireEventSiteAccess(studyId,eventId,auth.getName(),"READ");return detail(studyId,eventId);}
  @PostMapping("/{eventId}/follow-ups") @ResponseStatus(HttpStatus.CREATED) @Transactional
  public Map<String,Object> followup(@PathVariable UUID studyId,@PathVariable UUID eventId,@Valid @RequestBody FollowupRequest r,Authentication auth){
-  access.requireAccess(studyId,auth.getName(),"EDIT"); Map<String,Object> e=detail(studyId,eventId);
+  requireEventSiteAccess(studyId,eventId,auth.getName(),"EDIT"); Map<String,Object> e=detail(studyId,eventId);
   if("CLOSED".equals(e.get("status")))throw new ResponseStatusException(HttpStatus.CONFLICT,"Event is closed");
   UUID actor=actor(auth.getName()); UUID id=jdbc.queryForObject("INSERT INTO safety_event_followups(study_id,event_id,followup_note,source_reference,recorded_by) VALUES(?,?,?,?,?) RETURNING id",UUID.class,studyId,eventId,r.note().trim(),r.sourceReference(),actor);
   jdbc.update("UPDATE safety_events SET status='FOLLOW_UP_REQUIRED',updated_at=now() WHERE id=? AND study_id=?",eventId,studyId);
@@ -58,7 +58,7 @@ public class SafetyEventController {
  }
  @PostMapping("/{eventId}/review") @Transactional
  public Map<String,Object> review(@PathVariable UUID studyId,@PathVariable UUID eventId,@Valid @RequestBody ReviewRequest r,Authentication auth){
-  access.requireAccess(studyId,auth.getName(),"REVIEW"); Map<String,Object> e=detail(studyId,eventId);
+  requireEventSiteAccess(studyId,eventId,auth.getName(),"REVIEW"); Map<String,Object> e=detail(studyId,eventId);
   if("CLOSED".equals(e.get("status")))throw new ResponseStatusException(HttpStatus.CONFLICT,"Event is closed");
   String decision=upper(r.decision()); if(!Set.of("REVIEWED","FOLLOW_UP_REQUIRED","CLOSED").contains(decision))throw bad("Invalid review decision");
   UUID actor=actor(auth.getName());
@@ -66,6 +66,7 @@ public class SafetyEventController {
   audit(studyId,actor,"SAFETY_EVENT_REVIEWED",eventId,Map.of("decision",decision));
   return detail(studyId,eventId);
  }
+ private void requireEventSiteAccess(UUID study,UUID eventId,String email,String level){UUID siteId=jdbc.query("SELECT site_id FROM safety_events WHERE id=? AND study_id=?",rs->rs.next()?rs.getObject(1,UUID.class):null,eventId,study);if(siteId==null)throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Safety event not found");access.requireSiteAccess(study,siteId,email,level);}
  private Map<String,Object> detail(UUID study,UUID id){try{Map<String,Object> e=jdbc.queryForMap("SELECT * FROM safety_events WHERE id=? AND study_id=?",id,study);e.put("followUps",jdbc.queryForList("SELECT * FROM safety_event_followups WHERE event_id=? AND study_id=? ORDER BY recorded_at",id,study));return e;}catch(org.springframework.dao.EmptyResultDataAccessException ex){throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Safety event not found");}}
  private void requireParticipant(UUID study,UUID site,UUID participant){if(jdbc.queryForObject("SELECT count(*) FROM participants WHERE id=? AND site_id=? AND study_id=?",Integer.class,participant,site,study)!=1)throw bad("Participant does not belong to site and study");}
  private UUID actor(String email){return jdbc.queryForObject("SELECT id FROM app_users WHERE lower(email)=lower(?) AND is_active=true",UUID.class,email);}
