@@ -105,7 +105,7 @@ public class DataQueryController {
         args.add(siteId); args.add(siteId);
         if (status != null) { sql.append(" AND status=CAST(? AS query_status)"); args.add(status); }
         if (severity != null) { sql.append(" AND severity=CAST(? AS query_severity)"); args.add(severity); }
-        sql.append(" ORDER BY CASE severity WHEN 'CRITICAL' THEN 1 WHEN 'HIGH' THEN 2 WHEN 'MEDIUM' THEN 3 ELSE 4 END, created_at DESC");
+        sql.append(" ORDER BY CASE q.severity WHEN 'CRITICAL' THEN 1 WHEN 'HIGH' THEN 2 WHEN 'MEDIUM' THEN 3 ELSE 4 END, q.created_at DESC");
         return jdbc.queryForList(sql.toString(), args.toArray());
     }
 
@@ -167,7 +167,7 @@ public class DataQueryController {
     @PostMapping("/{queryId}/reopen")
     public Map<String,Object> reopen(@PathVariable UUID studyId, @PathVariable UUID queryId,
             @Valid @RequestBody QueryDecisionRequest request, Authentication auth) {
-        access.requireAccess(studyId, auth.getName(), "REVIEW");
+        requireQuerySiteAccess(studyId,queryId,auth.getName(),"REVIEW");
         Map<String,Object> before = findQuery(studyId, queryId);
         if (!"RESOLVED".equals(String.valueOf(before.get("status"))))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Only resolved queries can be reopened");
