@@ -21,7 +21,7 @@ class DatabaseMigrationIT {
     void allFlywayMigrationsAndStudyIsolationConstraintsAreInstalled() {
         Integer successful = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE success=true", Integer.class);
-        // Current repository has V1-V25 and V31-V62; version numbers need not be contiguous.
+        // Current repository has V1-V25 and V31-V63; version numbers need not be contiguous.
         assertThat(successful).isGreaterThanOrEqualTo(58);
 
 
