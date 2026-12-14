@@ -29,7 +29,7 @@ public class DataQueryController {
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, Object> create(@PathVariable UUID studyId,
             @Valid @RequestBody DataQueryRequest request, Authentication auth) {
-        access.requireAccess(studyId, auth.getName(), "EDIT");
+        requireParticipantSiteAccess(studyId, request.participantId(), auth.getName(), "EDIT");
         validateSeverity(request.severity());
         requireParticipant(studyId, request.participantId());
         if (request.visitId() != null) requireVisit(studyId, request.participantId(), request.visitId());
@@ -55,8 +55,8 @@ public class DataQueryController {
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, Object> createFromValidation(@PathVariable UUID studyId,
             @PathVariable UUID validationResultId, Authentication auth) {
-        access.requireAccess(studyId, auth.getName(), "EDIT");
         Map<String, Object> result = requireValidationResult(studyId, null, validationResultId);
+        requireParticipantSiteAccess(studyId, (UUID) result.get("participant_id"), auth.getName(), "EDIT");
         if (!"FLAGGED".equals(String.valueOf(result.get("status")))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Only FLAGGED validation results can create a data query");
         }
@@ -87,8 +87,9 @@ public class DataQueryController {
     public List<Map<String,Object>> list(@PathVariable UUID studyId,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String severity,
+            @RequestParam(required = false) UUID siteId,
             Authentication auth) {
-        access.requireAccess(studyId, auth.getName(), "READ");
+        if(siteId==null){access.requireAccess(studyId,auth.getName(),"READ");}else{access.requireSiteAccess(studyId,siteId,auth.getName(),"READ");}
         if (status != null && !Set.of("OPEN","ANSWERED","RESOLVED","CLOSED").contains(status))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid query status");
         if (severity != null) validateSeverity(severity);
@@ -96,10 +97,11 @@ public class DataQueryController {
             SELECT id, study_id, participant_id, visit_id, validation_result_id, title,
               description, severity, status, raised_by, assigned_to, response_text,
               resolved_by, resolved_at, created_at, updated_at
-            FROM data_queries WHERE study_id=?
+            FROM data_queries q JOIN participants p ON p.id=q.participant_id AND p.study_id=q.study_id WHERE q.study_id=? AND (?::uuid IS NULL OR p.site_id=?)
             """);
         List<Object> args = new ArrayList<>();
         args.add(studyId);
+        args.add(siteId); args.add(siteId);
         if (status != null) { sql.append(" AND status=CAST(? AS query_status)"); args.add(status); }
         if (severity != null) { sql.append(" AND severity=CAST(? AS query_severity)"); args.add(severity); }
         sql.append(" ORDER BY CASE severity WHEN 'CRITICAL' THEN 1 WHEN 'HIGH' THEN 2 WHEN 'MEDIUM' THEN 3 ELSE 4 END, created_at DESC");
@@ -108,14 +110,14 @@ public class DataQueryController {
 
     @GetMapping("/{queryId}")
     public Map<String,Object> get(@PathVariable UUID studyId, @PathVariable UUID queryId, Authentication auth) {
-        access.requireAccess(studyId, auth.getName(), "READ");
+        requireQuerySiteAccess(studyId,queryId,auth.getName(),"READ");
         return findQuery(studyId, queryId);
     }
 
     @PatchMapping("/{queryId}/assign")
     public Map<String,Object> assign(@PathVariable UUID studyId, @PathVariable UUID queryId,
             @RequestBody Map<String, UUID> body, Authentication auth) {
-        access.requireAccess(studyId, auth.getName(), "REVIEW");
+        requireQuerySiteAccess(studyId,queryId,auth.getName(),"REVIEW");
         UUID assignee = body.get("assignedTo");
         if (assignee == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "assignedTo is required");
         requireActiveUser(assignee);
@@ -130,7 +132,7 @@ public class DataQueryController {
     @PostMapping("/{queryId}/respond")
     public Map<String,Object> respond(@PathVariable UUID studyId, @PathVariable UUID queryId,
             @Valid @RequestBody QueryResponseRequest request, Authentication auth) {
-        access.requireAccess(studyId, auth.getName(), "EDIT");
+        requireQuerySiteAccess(studyId,queryId,auth.getName(),"EDIT");
         Map<String,Object> before = findQuery(studyId, queryId);
         String status = String.valueOf(before.get("status"));
         if (!"OPEN".equals(status) && !"ANSWERED".equals(status))
@@ -147,7 +149,7 @@ public class DataQueryController {
     @PostMapping("/{queryId}/resolve")
     public Map<String,Object> resolve(@PathVariable UUID studyId, @PathVariable UUID queryId,
             @Valid @RequestBody QueryDecisionRequest request, Authentication auth) {
-        access.requireAccess(studyId, auth.getName(), "REVIEW");
+        requireQuerySiteAccess(studyId,queryId,auth.getName(),"REVIEW");
         Map<String,Object> before = findQuery(studyId, queryId);
         if (!"ANSWERED".equals(String.valueOf(before.get("status"))))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Only answered queries can be resolved");
@@ -175,6 +177,20 @@ public class DataQueryController {
         Map<String,Object> after = findQuery(studyId, queryId);
         audit(studyId, auth.getName(), "QUERY_REOPENED", queryId, before, after, request.reason());
         return after;
+    }
+
+    private void requireQuerySiteAccess(UUID studyId,UUID queryId,String email,String level) {
+        UUID participantId=jdbc.query("SELECT participant_id FROM data_queries WHERE id=? AND study_id=?",
+                rs->rs.next()?rs.getObject(1,UUID.class):null,queryId,studyId);
+        if(participantId==null)throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Data query not found");
+        requireParticipantSiteAccess(studyId,participantId,email,level);
+    }
+
+    private void requireParticipantSiteAccess(UUID studyId,UUID participantId,String email,String level) {
+        UUID siteId=jdbc.query("SELECT site_id FROM participants WHERE id=? AND study_id=?",
+                rs->rs.next()?rs.getObject(1,UUID.class):null,participantId,studyId);
+        if(siteId==null)throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Participant not found");
+        access.requireSiteAccess(studyId,siteId,email,level);
     }
 
     private Map<String,Object> findQuery(UUID studyId, UUID queryId) {
