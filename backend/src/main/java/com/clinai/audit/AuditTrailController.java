@@ -14,7 +14,7 @@ import java.util.*;
 @RequestMapping("/api/v1/studies/{studyId}/audit-trail")
 public class AuditTrailController {
     private final JdbcTemplate jdbc;
-    private final StudyAccessService access;
+    private final StudyAccessService access;\n    private final AuditCheckpointVerifier checkpointVerifier;
 
     public AuditTrailController(JdbcTemplate jdbc, StudyAccessService access) {
         this.jdbc = jdbc;
@@ -120,6 +120,11 @@ public class AuditTrailController {
             Object currentHash=checkpoint.get("current_event_hash");
             if(currentHash==null||!checkpointHash.equals(String.valueOf(currentHash).trim()))
                 checkpointIssues.add(Map.of("sequence",checkpoint.get("chain_sequence"),"issue","EXTERNAL_CHECKPOINT_MISMATCH"));
+            long timestampMillis=checkpoint.get("external_timestamp_ms")==null?0:((Number)checkpoint.get("external_timestamp_ms")).longValue();
+            boolean receiptValid=checkpointVerifier.verify((String)checkpoint.get("external_receipt"),studyId,
+                    ((Number)checkpoint.get("chain_sequence")).longValue(),checkpointHash,timestampMillis,
+                    (String)checkpoint.get("receipt_signature"));
+            if(!receiptValid)checkpointIssues.add(Map.of("sequence",checkpoint.get("chain_sequence"),"issue","EXTERNAL_RECEIPT_SIGNATURE_INVALID"));
         }
         return Map.of("studyId", studyId, "verifiedChainedEvents", rows.size(),
                 "legacyUnchainedEvents", legacy == null ? 0 : legacy,
@@ -133,7 +138,7 @@ public class AuditTrailController {
     public List<Map<String,Object>> checkpoints(@PathVariable UUID studyId,Authentication auth) {
         access.requireAccess(studyId,auth.getName(),"REVIEW");
         return jdbc.queryForList("""
-            SELECT chain_sequence,event_hash,external_receipt,external_timestamp,created_at
+            SELECT chain_sequence,event_hash,external_receipt,external_timestamp,receipt_signature,created_at
             FROM audit_checkpoint_receipts WHERE study_id=? ORDER BY chain_sequence DESC
             """,studyId);
     }
