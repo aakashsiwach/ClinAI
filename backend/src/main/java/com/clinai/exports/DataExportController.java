@@ -35,7 +35,7 @@ public class DataExportController {
   Map<String,Object> job;try{job=jdbc.queryForMap("SELECT * FROM data_export_jobs WHERE id=? AND study_id=?",id,studyId);}catch(org.springframework.dao.EmptyResultDataAccessException e){throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Export not found");}
   UUID requester=(UUID)job.get("requested_by");if(!requester.equals(actor(a.getName())))access.requireAccess(studyId,a.getName(),"ADMIN");
   if(!"COMPLETED".equals(job.get("status"))||job.get("storage_reference")==null)throw new ResponseStatusException(HttpStatus.CONFLICT,"Export is not ready");
-  if(jdbc.queryForObject("SELECT expires_at<=now() FROM data_export_jobs WHERE id=?",Boolean.class,id))throw new ResponseStatusException(HttpStatus.GONE,"Export has expired");
+  if(Boolean.TRUE.equals(jdbc.queryForObject("SELECT expires_at<=now() FROM data_export_jobs WHERE id=?",Boolean.class,id)))throw new ResponseStatusException(HttpStatus.GONE,"Export has expired");
   byte[] bytes=store.read((String)job.get("storage_reference"));
   jdbc.update("UPDATE data_export_jobs SET download_count=download_count+1 WHERE id=?",id);
   audit(studyId,actor(a.getName()),"DATA_EXPORT_DOWNLOADED",id,Map.of("sha256",Objects.toString(job.get("artifact_sha256"),"")));
