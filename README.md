@@ -7,14 +7,15 @@ ClinAI is an educational, AI-assisted Clinical Data Management System (CDMS) bac
 ## Implemented backend scope
 
 - Study, site, participant, visit and eCRF management.
-- JWT authentication, BCrypt password hashing, roles and study-level permissions.
+- JWT authentication, TOTP MFA, one-time email password reset, BCrypt password hashing, single-use refresh-token rotation, roles and study/site-level permissions.
 - Clinical observations, numeric validation, anomaly screening and data queries.
 - AI-assisted protocol-grounded review with human decisions; AI provider integration is optional.
 - Medical coding dictionary metadata/import and reviewer decisions (licensed terminology content is not bundled).
 - Analytics, RBQM operational signals, monitoring, deviations and CAPA.
 - Safety-event capture, investigational product accountability, randomization workflow and specimen chain of custody.
 - Laboratory data, concomitant medications, eligibility, visit scheduling, study documents and ePRO.
-- Controlled export request tracking and external integration message registry.
+- Encrypted CSV export generation with authenticated expiring downloads; queued outbound JSON/FHIR integration delivery with retries.
+- In-app and SMTP email notification delivery with retry handling; signed external audit-chain checkpoints and append-only local receipts.
 - Tasks/notifications and study closeout with database-enforced closure locks.
 - Consent, delegation, SDV, enforced study/site/participant data freezes, training, risk review, coding review, protocol amendments, deviation impact assessments and data dictionary.
 - Site activation, screening, discontinuation, visit-window review, monitoring escalation, CAPA effectiveness, safety reconciliation, storage excursions, audit review attestations and data-quality review batches.
@@ -43,7 +44,7 @@ Flyway applies migrations from src/main/resources/db/migration; Hibernate valida
 
 ## Verification status
 
-The repository contains unit tests for selected validation and anomaly-screening logic. GitHub Actions runs `mvn clean verify` on Java 21 with PostgreSQL 16. The pipeline includes selected unit tests and a PostgreSQL integration test that applies Flyway migrations and verifies study-scoped foreign keys, study/site grant behavior, approved freeze enforcement, closed-study write locks, login-throttling/token-revocation tables, and audit append-only triggers. This is not exhaustive controller, security, performance or regulatory validation; run additional environment-specific verification before relying on changes.
+The repository contains unit tests for selected validation and anomaly-screening logic. GitHub Actions runs `mvn clean verify` on Java 21 with PostgreSQL 16. The pipeline includes selected unit tests and a PostgreSQL integration test that applies Flyway migrations and verifies study-scoped foreign keys, study/site grant behavior, approved freeze enforcement, closed-study write locks, authentication/refresh-token tables, refresh-token reuse detection, and append-only audit/checkpoint receipts. This is not exhaustive controller, security, performance or regulatory validation; run additional environment-specific verification before relying on changes.
 
 ## Safety and regulatory boundary
 
