@@ -21,14 +21,14 @@ public class AuthController {
  private final AppUserRepository users;private final RoleRepository roles;private final PasswordEncoder encoder;
  private final AuthenticationManager manager;private final JwtService jwt;private final boolean registrationEnabled;
  private final LoginAttemptService loginAttempts;private final TokenRevocationService revocations;
- private final MfaService mfa;private final RefreshTokenService refresh;private final PasswordResetService passwordReset;
+ private final MfaService mfa;private final TotpService totp;private final RefreshTokenService refresh;private final PasswordResetService passwordReset;
  public AuthController(AppUserRepository users,RoleRepository roles,PasswordEncoder encoder,AuthenticationManager manager,
    JwtService jwt,@Value("${app.auth.registration-enabled:false}") boolean registrationEnabled,
-   LoginAttemptService loginAttempts,TokenRevocationService revocations,MfaService mfa,
+   LoginAttemptService loginAttempts,TokenRevocationService revocations,MfaService mfa,TotpService totp,
    RefreshTokenService refresh,PasswordResetService passwordReset){
   this.users=users;this.roles=roles;this.encoder=encoder;this.manager=manager;this.jwt=jwt;
   this.registrationEnabled=registrationEnabled;this.loginAttempts=loginAttempts;this.revocations=revocations;
-  this.mfa=mfa;this.refresh=refresh;this.passwordReset=passwordReset;
+  this.mfa=mfa;this.totp=totp;this.refresh=refresh;this.passwordReset=passwordReset;
  }
  @PostMapping("/register") @ResponseStatus(HttpStatus.CREATED)
  public AuthResponse register(@Valid @RequestBody RegisterRequest request){
@@ -50,7 +50,7 @@ public class AuthController {
   return response(user);
  }
  @PostMapping("/mfa/enroll")
- public Map<String,String> enroll(Authentication auth){AppUser user=current(auth);String secret=mfa.beginEnrollment(user.getId());return Map.of("secret",secret,"otpauthUri",new TotpService().provisioningUri(secret,user.getEmail()),"note","Store the secret in an authenticator app. MFA remains disabled until verified.");}
+ public Map<String,String> enroll(Authentication auth){AppUser user=current(auth);String secret=mfa.beginEnrollment(user.getId());return Map.of("secret",secret,"otpauthUri",totp.provisioningUri(secret,user.getEmail()),"note","Store the secret in an authenticator app. MFA remains disabled until verified.");}
  @PostMapping("/mfa/enable")
  public Map<String,String> enable(@Valid @RequestBody MfaCode request,Authentication auth){if(!mfa.enable(current(auth).getId(),request.code()))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid or expired authenticator code");return Map.of("status","ENABLED");}
  @PostMapping("/mfa/verify")
