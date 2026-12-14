@@ -23,6 +23,13 @@ public class StudyNotificationController {
   return jdbc.queryForMap("SELECT id,study_id,recipient_id,notification_type,message,channel,delivery_status,created_at FROM study_notifications WHERE id=?",id);
  }
  @GetMapping public List<Map<String,Object>> list(@PathVariable UUID studyId,Authentication auth){access.requireAccess(studyId,auth.getName(),"READ");return jdbc.queryForList("SELECT n.* FROM study_notifications n JOIN app_users u ON u.id=n.recipient_id WHERE n.study_id=? AND lower(u.email)=lower(?) ORDER BY n.created_at DESC",studyId,auth.getName());}
+ @PostMapping("/{id}/retry")
+ public Map<String,Object> retry(@PathVariable UUID studyId,@PathVariable UUID id,Authentication auth){
+  access.requireAccess(studyId,auth.getName(),"ADMIN");
+  int n=jdbc.update("UPDATE study_notifications SET delivery_status='PENDING',attempt_count=0,next_attempt_at=now(),last_error=NULL WHERE id=? AND study_id=? AND delivery_status='FAILED'",id,studyId);
+  if(n!=1)throw new ResponseStatusException(HttpStatus.CONFLICT,"Only failed notifications can be retried");
+  return jdbc.queryForMap("SELECT id,delivery_status,attempt_count FROM study_notifications WHERE id=?",id);
+ }
  @PostMapping("/{id}/read") public Map<String,Object> read(@PathVariable UUID studyId,@PathVariable UUID id,Authentication auth){int n=jdbc.update("UPDATE study_notifications SET read_at=COALESCE(read_at,now()) WHERE id=? AND study_id=? AND recipient_id=(SELECT id FROM app_users WHERE lower(email)=lower(?))",id,studyId,auth.getName());if(n!=1)throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Notification not found");return jdbc.queryForMap("SELECT * FROM study_notifications WHERE id=?",id);}
  public record Request(@NotNull UUID recipientId,@NotBlank String type,@NotBlank @Size(max=2000) String message,@NotBlank String channel,String entityType,UUID entityId){}
 }
