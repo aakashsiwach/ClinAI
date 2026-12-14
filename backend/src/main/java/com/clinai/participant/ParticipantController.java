@@ -5,9 +5,9 @@ import org.springframework.http.HttpStatus;import org.springframework.security.c
 private final ParticipantRepository participants;private final TrialSiteRepository sites;private final StudyAccessService access;
 public ParticipantController(ParticipantRepository p,TrialSiteRepository s,StudyAccessService a){participants=p;sites=s;access=a;}
 @GetMapping public List<ParticipantResponse> list(@PathVariable UUID studyId,@RequestParam(required=false)UUID siteId,Authentication auth){
-access.requireAccess(studyId,auth.getName(),"READ");var rows=siteId==null?participants.findByStudyId(studyId):participants.findByStudyIdAndSiteId(studyId,siteId);return rows.stream().map(ParticipantResponse::from).toList();}
+if(siteId==null){access.requireAccess(studyId,auth.getName(),"READ");}else{access.requireSiteAccess(studyId,siteId,auth.getName(),"READ");}var rows=siteId==null?participants.findByStudyId(studyId):participants.findByStudyIdAndSiteId(studyId,siteId);return rows.stream().map(ParticipantResponse::from).toList();}
 @PostMapping @ResponseStatus(HttpStatus.CREATED) public ParticipantResponse create(@PathVariable UUID studyId,@Valid @RequestBody CreateRequest q,Authentication auth){
-access.requireAccess(studyId,auth.getName(),"EDIT");var site=sites.findById(q.siteId()).orElseThrow(()->new ResponseStatusException(HttpStatus.BAD_REQUEST,"Site not found"));
+access.requireSiteAccess(studyId,q.siteId(),auth.getName(),"EDIT");var site=sites.findById(q.siteId()).orElseThrow(()->new ResponseStatusException(HttpStatus.BAD_REQUEST,"Site not found"));
 if(!site.getStudyId().equals(studyId))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Site does not belong to this study");
 if(participants.existsByStudyIdAndParticipantCode(studyId,q.participantCode()))throw new ResponseStatusException(HttpStatus.CONFLICT,"Participant code already exists");
 if(q.consentedOn()!=null&&q.enrolledOn()!=null&&q.enrolledOn().isBefore(q.consentedOn()))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Enrollment cannot precede consent");
