@@ -22,7 +22,7 @@ class DatabaseMigrationIT {
         Integer successful = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE success=true", Integer.class);
         // Current repository has V1-V25 and V31-V51; version numbers need not be contiguous.
-        assertThat(successful).isGreaterThanOrEqualTo(56);
+        assertThat(successful).isGreaterThanOrEqualTo(57);
 
 
         String countryCodeType = jdbc.queryForObject("""
@@ -124,6 +124,34 @@ class DatabaseMigrationIT {
             VALUES (?, 'Study isolation integration test', '1.0', 'DRAFT')
             RETURNING id
             """, UUID.class, prefix + UUID.randomUUID());
+    }
+
+    @Test
+    @Transactional
+    void studyWideGrantCanBeStoredAndAuthorizesStudyAndSiteAccess() {
+        UUID studyId = createStudy("IT-STUDY-GRANT-");
+        UUID siteId = jdbc.queryForObject("""
+            INSERT INTO trial_sites(study_id,site_code,name,country_code)
+            VALUES (?, 'GRANT-SITE', 'Grant Site', 'IN') RETURNING id
+            """, UUID.class, studyId);
+        String email = "study-user-" + UUID.randomUUID() + "@example.test";
+        UUID userId = jdbc.queryForObject("""
+            INSERT INTO app_users(email,display_name,password_hash)
+            VALUES (?, 'Study User', 'not-a-real-password-hash') RETURNING id
+            """, UUID.class, email);
+
+        jdbc.update("""
+            INSERT INTO study_user_access(study_id,user_id,site_id,access_level)
+            VALUES (?, ?, NULL, 'EDIT')
+            """, studyId, userId);
+
+        studyAccess.requireAccess(studyId, email, "EDIT");
+        studyAccess.requireSiteAccess(studyId, siteId, email, "EDIT");
+        assertThatThrownBy(() -> jdbc.update("""
+            INSERT INTO study_user_access(study_id,user_id,site_id,access_level)
+            VALUES (?, ?, NULL, 'READ')
+            """, studyId, userId))
+            .isInstanceOf(DataAccessException.class);
     }
 
     @Test
