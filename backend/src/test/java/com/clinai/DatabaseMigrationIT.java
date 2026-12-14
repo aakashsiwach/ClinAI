@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -78,6 +79,48 @@ class DatabaseMigrationIT {
               AND tgname IN ('trg_audit_chain_insert','trg_audit_no_update','trg_audit_no_delete')
             """, Integer.class);
         assertThat(auditTriggers).isEqualTo(3);
+    }
+
+    @Test
+    @Transactional
+    void siteDelegationsRejectCrossStudySiteReferencesAtDatabaseLevel() {
+        UUID studyA = createStudy("IT-SITE-A-");
+        UUID studyB = createStudy("IT-SITE-B-");
+        UUID siteA = jdbc.queryForObject("""
+            INSERT INTO trial_sites(study_id,site_code,name,country_code)
+            VALUES (?, 'SITE-A', 'Site A', 'IN')
+            RETURNING id
+            """, UUID.class, studyA);
+        UUID userId = jdbc.queryForObject("""
+            INSERT INTO app_users(email,display_name,password_hash)
+            VALUES (?, 'Integration User', 'not-a-real-password-hash')
+            RETURNING id
+            """, UUID.class, "it-" + UUID.randomUUID() + "@example.test");
+
+        int validRows = jdbc.update("""
+            INSERT INTO site_delegations(
+                study_id,site_id,user_id,task_code,task_description,
+                delegated_by,effective_from
+            ) VALUES (?, ?, ?, 'SDV', 'Verify source data', ?, CURRENT_DATE)
+            """, studyA, siteA, userId, userId);
+        assertThat(validRows).isEqualTo(1);
+
+        // A site belonging to study A must never be attachable to a study B delegation.
+        assertThatThrownBy(() -> jdbc.update("""
+            INSERT INTO site_delegations(
+                study_id,site_id,user_id,task_code,task_description,
+                delegated_by,effective_from
+            ) VALUES (?, ?, ?, 'SDV', 'Cross-study attempt', ?, CURRENT_DATE)
+            """, studyB, siteA, userId, userId))
+            .isInstanceOf(DataAccessException.class);
+    }
+
+    private UUID createStudy(String prefix) {
+        return jdbc.queryForObject("""
+            INSERT INTO studies(protocol_code,title,protocol_version,status)
+            VALUES (?, 'Study isolation integration test', '1.0', 'DRAFT')
+            RETURNING id
+            """, UUID.class, prefix + UUID.randomUUID());
     }
 
     @Test
