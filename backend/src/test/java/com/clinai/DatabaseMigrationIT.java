@@ -16,13 +16,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class DatabaseMigrationIT {
     @Autowired JdbcTemplate jdbc;
     @Autowired StudyAccessService studyAccess;
+    @Autowired com.clinai.security.RefreshTokenService refreshTokens;
 
     @Test
     void allFlywayMigrationsAndStudyIsolationConstraintsAreInstalled() {
         Integer successful = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE success=true", Integer.class);
-        // Current repository has V1-V25 and V31-V65; version numbers need not be contiguous.
-        assertThat(successful).isGreaterThanOrEqualTo(60);
+        // Current repository has V1-V25 and V31-V66; version numbers need not be contiguous.
+        assertThat(successful).isGreaterThanOrEqualTo(61);
 
 
         String countryCodeType = jdbc.queryForObject("""
@@ -97,6 +98,42 @@ class DatabaseMigrationIT {
               AND tgname IN ('trg_audit_chain_insert','trg_audit_no_update','trg_audit_no_delete')
             """, Integer.class);
         assertThat(auditTriggers).isEqualTo(3);
+    }
+
+    @Test
+    @Transactional
+    void refreshTokenRotationRejectsReuseAndRevokesTokenFamily() {
+        UUID userId = jdbc.queryForObject("""
+            INSERT INTO app_users(email,display_name,password_hash)
+            VALUES (?, 'Refresh User', 'not-a-real-password-hash') RETURNING id
+            """, UUID.class, "refresh-" + UUID.randomUUID() + "@example.test");
+        String first = refreshTokens.issue(userId, UUID.randomUUID());
+        UUID family = refreshTokens.familyFor(first);
+        assertThat(refreshTokens.rotate(first)).isEqualTo(userId);
+        String second = refreshTokens.issue(userId, family);
+        assertThat(refreshTokens.rotate(first)).isNull();
+        assertThat(refreshTokens.rotate(second)).isNull();
+    }
+
+    @Test
+    @Transactional
+    void externalAuditCheckpointReceiptsAreAppendOnly() {
+        UUID studyId = createStudy("IT-CHECKPOINT-");
+        UUID eventId = jdbc.queryForObject("""
+            INSERT INTO audit_logs(study_id,action,entity_type,reason)
+            VALUES (?, 'CHECKPOINT_TEST', 'INTEGRATION_TEST', 'checkpoint receipt test')
+            RETURNING id
+            """, UUID.class, studyId);
+        Long sequence = jdbc.queryForObject("SELECT chain_sequence FROM audit_logs WHERE id=?",Long.class,eventId);
+        String hash = jdbc.queryForObject("SELECT event_hash FROM audit_logs WHERE id=?",String.class,eventId);
+        UUID receiptId = jdbc.queryForObject("""
+            INSERT INTO audit_checkpoint_receipts(study_id,chain_sequence,event_hash,checkpoint_payload,signature,external_receipt)
+            VALUES(?,?,?, '{}'::jsonb,?,?) RETURNING id
+            """,UUID.class,studyId,sequence,hash,"test-signature","receipt-"+UUID.randomUUID());
+        assertThatThrownBy(() -> jdbc.update("UPDATE audit_checkpoint_receipts SET external_receipt='changed' WHERE id=?",receiptId))
+                .isInstanceOf(DataAccessException.class);
+        assertThatThrownBy(() -> jdbc.update("DELETE FROM audit_checkpoint_receipts WHERE id=?",receiptId))
+                .isInstanceOf(DataAccessException.class);
     }
 
     @Test
