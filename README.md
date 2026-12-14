@@ -34,7 +34,7 @@ The repository's current backend does not itself establish that the originally p
 
 Requirements: Java 21, Maven 3.9+, PostgreSQL 15+.
 
-From backend/, configure DB_URL, DB_USERNAME, DB_PASSWORD and a unique Base64 256-bit JWT_SECRET, then run:
+From backend/, configure DB_URL, DB_USERNAME, DB_PASSWORD, a unique Base64 256-bit JWT_SECRET and a separate Base64 256-bit APP_CRYPTO_KEY, then run:
 
 ```bash
 mvn spring-boot:run
