@@ -295,6 +295,34 @@ class DatabaseMigrationIT {
 
     @Test
     @Transactional
+    void approvedSiteFreezeBlocksChangesToSiteRecord() {
+        UUID studyId = createStudy("IT-SITE-FREEZE-");
+        UUID siteId = jdbc.queryForObject("""
+            INSERT INTO trial_sites(study_id,site_code,name,country_code)
+            VALUES (?, 'SITE-FROZEN', 'Frozen Site', 'IN') RETURNING id
+            """, UUID.class, studyId);
+        UUID userId = jdbc.queryForObject("""
+            INSERT INTO app_users(email,display_name,password_hash)
+            VALUES (?, 'Site Freeze User', 'not-a-real-password-hash') RETURNING id
+            """, UUID.class, "site-freeze-" + UUID.randomUUID() + "@example.test");
+        UUID freezeId = jdbc.queryForObject("""
+            INSERT INTO study_data_freezes(
+                study_id,freeze_scope,scope_id,reason,status,requested_by,reviewed_by,reviewed_at
+            ) VALUES (?, 'SITE', ?, 'Integration test site freeze', 'APPROVED', ?, ?, now())
+            RETURNING id
+            """, UUID.class, studyId, siteId, userId, userId);
+
+        assertThatThrownBy(() -> jdbc.update(
+                "UPDATE trial_sites SET name='Changed while frozen' WHERE id=?", siteId))
+                .isInstanceOf(DataAccessException.class);
+
+        jdbc.update("UPDATE study_data_freezes SET status='RELEASED',released_by=?,released_at=now() WHERE id=?",
+                userId, freezeId);
+        assertThat(jdbc.update("UPDATE trial_sites SET name='Released Site' WHERE id=?", siteId)).isEqualTo(1);
+    }
+
+    @Test
+    @Transactional
     void closedStudyRejectsNewStudyOwnedRecords() {
         UUID studyId = jdbc.queryForObject("""
             INSERT INTO studies(protocol_code,title,protocol_version,status)
