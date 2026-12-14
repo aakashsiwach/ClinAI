@@ -20,7 +20,7 @@ public class RefreshTokenService {
   Boolean valid=jdbc.queryForObject("SELECT expires_at>now() FROM refresh_tokens WHERE id=?",Boolean.class,row.get("id"));
   if(!Boolean.TRUE.equals(valid)){jdbc.update("UPDATE refresh_tokens SET revoked_at=now() WHERE family_id=? AND revoked_at IS NULL",family);return null;}
   UUID replacementId=UUID.randomUUID();String replacement=TokenHashing.randomToken();
-  jdbc.update("INSERT INTO refresh_tokens(id,user_id,family_id,token_hash,expires_at) VALUES(?,?,?,?,?)",replacementId,row.get("user_id"),family,TokenHashing.hash(replacement),Instant.now().plusMillis(lifetime));
+  jdbc.update("INSERT INTO refresh_tokens(id,user_id,family_id,token_hash,expires_at) VALUES(?,?,?,?,?)",replacementId,row.get("user_id"),family,TokenHashing.hash(replacement),Timestamp.from(Instant.now().plusMillis(lifetime)));
   int changed=jdbc.update("UPDATE refresh_tokens SET consumed_at=now(),replaced_by=? WHERE id=? AND consumed_at IS NULL AND revoked_at IS NULL",replacementId,row.get("id"));
   if(changed!=1){jdbc.update("UPDATE refresh_tokens SET revoked_at=now() WHERE family_id=? AND revoked_at IS NULL",family);return null;}
   return new Rotation((UUID)row.get("user_id"),family,replacement);
