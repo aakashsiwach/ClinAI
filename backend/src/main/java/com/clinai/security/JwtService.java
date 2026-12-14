@@ -31,9 +31,15 @@ public class JwtService {
     }
 
     public String generate(String subject) {
+        return generate(subject, null);
+    }
+
+    public String generate(String subject, UUID sessionId) {
         Date now = new Date();
-        return Jwts.builder().id(UUID.randomUUID().toString()).subject(subject).issuedAt(now)
-                .expiration(new Date(now.getTime() + expiration)).signWith(key).compact();
+        var builder = Jwts.builder().id(UUID.randomUUID().toString()).subject(subject).issuedAt(now)
+                .expiration(new Date(now.getTime() + expiration));
+        if (sessionId != null) builder.claim("sid", sessionId.toString());
+        return builder.signWith(key).compact();
     }
 
     private Claims claims(String token) {
@@ -51,5 +57,5 @@ public class JwtService {
     public Date extractExpiration(String token) {
         return claims(token).getExpiration();
     }
-    public Date extractIssuedAt(String token) { return claims(token).getIssuedAt(); }
+    public Date extractIssuedAt(String token) { return claims(token).getIssuedAt(); }\n\n    public UUID extractSessionId(String token) { String id=claims(token).get("sid",String.class); return id==null?null:UUID.fromString(id); }
 }
