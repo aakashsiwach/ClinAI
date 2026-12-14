@@ -44,10 +44,9 @@ public class AuthController {
   if(loginAttempts.isBlocked(email,ip))throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"Too many failed login attempts. Try again later.");
   try{manager.authenticate(new UsernamePasswordAuthenticationToken(email,request.password()));}
   catch(AuthenticationException ex){loginAttempts.recordFailure(email,ip);throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Invalid email or password");}
-  loginAttempts.recordSuccess(email,ip);
   AppUser user=users.findByEmailIgnoreCase(email).orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Invalid credentials"));
   if(mfa.enabled(user.getId())){String challenge=TokenHashing.randomToken();mfa.createChallenge(user.getId(),challenge);return new AuthResponse(null,"Bearer",user.getEmail(),user.getDisplayName(),user.getRoles().stream().map(Role::getName).toList(),null,true,challenge);}
-  return response(user);
+  loginAttempts.recordSuccess(email,ip);return response(user);
  }
  @PostMapping("/mfa/enroll")
  public Map<String,String> enroll(Authentication auth){AppUser user=current(auth);String secret=mfa.beginEnrollment(user.getId());return Map.of("secret",secret,"otpauthUri",totp.provisioningUri(secret,user.getEmail()),"note","Store the secret in an authenticator app. MFA remains disabled until verified.");}
