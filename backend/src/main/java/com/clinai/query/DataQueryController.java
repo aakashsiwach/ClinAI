@@ -103,8 +103,8 @@ public class DataQueryController {
         List<Object> args = new ArrayList<>();
         args.add(studyId);
         args.add(siteId); args.add(siteId);
-        if (status != null) { sql.append(" AND status=CAST(? AS query_status)"); args.add(status); }
-        if (severity != null) { sql.append(" AND severity=CAST(? AS query_severity)"); args.add(severity); }
+        if (status != null) { sql.append(" AND q.status=CAST(? AS query_status)"); args.add(status); }
+        if (severity != null) { sql.append(" AND q.severity=CAST(? AS query_severity)"); args.add(severity); }
         sql.append(" ORDER BY CASE q.severity WHEN 'CRITICAL' THEN 1 WHEN 'HIGH' THEN 2 WHEN 'MEDIUM' THEN 3 ELSE 4 END, q.created_at DESC");
         return jdbc.queryForList(sql.toString(), args.toArray());
     }
