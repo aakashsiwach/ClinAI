@@ -22,8 +22,8 @@ class DatabaseMigrationIT {
     void allFlywayMigrationsAndStudyIsolationConstraintsAreInstalled() {
         Integer successful = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE success=true", Integer.class);
-        // Current repository has V1-V25 and V31-V69; version numbers need not be contiguous.
-        assertThat(successful).isGreaterThanOrEqualTo(64);
+        // Current repository has V1-V25 and V31-V70; version numbers need not be contiguous.
+        assertThat(successful).isGreaterThanOrEqualTo(65);
 
 
         String countryCodeType = jdbc.queryForObject("""
@@ -46,6 +46,12 @@ class DatabaseMigrationIT {
                'audit_checkpoint_receipts')
             """, Integer.class);
         assertThat(authTables).isEqualTo(5);
+
+        Integer receiptProofColumn = jdbc.queryForObject("""
+            SELECT count(*) FROM information_schema.columns
+            WHERE table_name='audit_checkpoint_receipts' AND column_name='receipt_signature'
+            """, Integer.class);
+        assertThat(receiptProofColumn).isEqualTo(1);
 
         Integer exportColumns = jdbc.queryForObject("""
             SELECT count(*) FROM information_schema.columns
