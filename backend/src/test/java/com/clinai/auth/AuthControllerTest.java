@@ -2,6 +2,9 @@ package com.clinai.auth;
 
 import com.clinai.security.JwtService;
 import com.clinai.security.TokenRevocationService;
+import com.clinai.security.MfaService;
+import com.clinai.security.TotpService;
+import com.clinai.security.RefreshTokenService;
 import com.clinai.user.AppUserRepository;
 import com.clinai.user.RoleRepository;
 import jakarta.servlet.http.HttpServletRequest;
@@ -26,7 +29,7 @@ class AuthControllerTest {
         LoginAttemptService loginAttempts = mock(LoginAttemptService.class);
         TokenRevocationService revocations = mock(TokenRevocationService.class);
         AuthController controller = new AuthController(users, roles, encoder, manager, jwt,
-                false, loginAttempts, revocations);
+                false, loginAttempts, revocations, mock(MfaService.class), mock(TotpService.class), mock(RefreshTokenService.class), mock(PasswordResetService.class));
 
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
                 () -> controller.register(new AuthController.RegisterRequest(
