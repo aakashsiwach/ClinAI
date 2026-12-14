@@ -111,6 +111,7 @@ public class AuditTrailController {
             """, Long.class, studyId);
         List<Map<String,Object>> checkpoints=jdbc.queryForList("""
             SELECT c.chain_sequence,c.event_hash,c.external_receipt,c.external_timestamp,
+                   c.receipt_signature,(extract(epoch from c.external_timestamp)*1000)::bigint AS external_timestamp_ms,
                    a.event_hash AS current_event_hash
             FROM audit_checkpoint_receipts c
             LEFT JOIN audit_logs a ON a.study_id=c.study_id AND a.chain_sequence=c.chain_sequence
