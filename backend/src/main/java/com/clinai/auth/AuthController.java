@@ -64,7 +64,7 @@ public class AuthController {
  public void logout(Authentication authentication,HttpServletRequest request,@RequestBody(required=false) LogoutRequest body){
   String header=request.getHeader("Authorization");if(header==null||!header.startsWith("Bearer "))throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Bearer token is required");
   String token=header.substring(7);try{if(!authentication.getName().equalsIgnoreCase(jwt.extractSubject(token)))throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Invalid bearer token");revocations.revoke(jwt.extractId(token),jwt.extractExpiration(token));}catch(io.jsonwebtoken.JwtException|IllegalArgumentException ex){throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Invalid bearer token");}
-  if(body!=null&&body.refreshToken()!=null)refresh.revoke(body.refreshToken());
+  refresh.revokeFamily(jwt.extractSessionId(token));
  }
  private AppUser current(Authentication auth){return users.findByEmailIgnoreCase(auth.getName()).filter(AppUser::isActive).orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED,"User unavailable"));}
  private AuthResponse response(AppUser user){UUID family=UUID.randomUUID();return response(user,family,refresh.issue(user.getId(),family));}
