@@ -21,8 +21,8 @@ class DatabaseMigrationIT {
     void allFlywayMigrationsAndStudyIsolationConstraintsAreInstalled() {
         Integer successful = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE success=true", Integer.class);
-        // Current repository has V1-V25 and V31-V63; version numbers need not be contiguous.
-        assertThat(successful).isGreaterThanOrEqualTo(58);
+        // Current repository has V1-V25 and V31-V65; version numbers need not be contiguous.
+        assertThat(successful).isGreaterThanOrEqualTo(60);
 
 
         String countryCodeType = jdbc.queryForObject("""
@@ -37,6 +37,21 @@ class DatabaseMigrationIT {
             """, Integer.class);
         assertThat(loginThrottleTable).isEqualTo(1);
 
+
+        Integer authTables = jdbc.queryForObject("""
+            SELECT count(*) FROM information_schema.tables
+            WHERE table_schema='public' AND table_name IN
+              ('user_mfa_credentials','mfa_login_challenges','password_reset_tokens','refresh_tokens',
+               'audit_checkpoint_receipts')
+            """, Integer.class);
+        assertThat(authTables).isEqualTo(5);
+
+        Integer exportColumns = jdbc.queryForObject("""
+            SELECT count(*) FROM information_schema.columns
+            WHERE table_name='data_export_jobs' AND column_name IN
+              ('artifact_sha256','artifact_size_bytes','encryption_key_id','download_count')
+            """, Integer.class);
+        assertThat(exportColumns).isEqualTo(4);
 
         Integer revocationTable = jdbc.queryForObject("""
             SELECT count(*) FROM information_schema.tables
