@@ -22,8 +22,8 @@ class DatabaseMigrationIT {
     void allFlywayMigrationsAndStudyIsolationConstraintsAreInstalled() {
         Integer successful = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE success=true", Integer.class);
-        // Current repository has V1-V25 and V31-V66; version numbers need not be contiguous.
-        assertThat(successful).isGreaterThanOrEqualTo(61);
+        // Current repository has V1-V25 and V31-V69; version numbers need not be contiguous.
+        assertThat(successful).isGreaterThanOrEqualTo(64);
 
 
         String countryCodeType = jdbc.queryForObject("""
