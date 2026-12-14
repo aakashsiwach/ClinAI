@@ -22,7 +22,7 @@ class DatabaseMigrationIT {
         Integer successful = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE success=true", Integer.class);
         // Current repository has V1-V25 and V31-V62; version numbers need not be contiguous.
-        assertThat(successful).isGreaterThanOrEqualTo(57);
+        assertThat(successful).isGreaterThanOrEqualTo(58);
 
 
         String countryCodeType = jdbc.queryForObject("""
@@ -194,6 +194,10 @@ class DatabaseMigrationIT {
             INSERT INTO trial_sites(study_id,site_code,name,country_code)
             VALUES (?, 'FREEZE-SITE', 'Freeze Site', 'IN') RETURNING id
             """, UUID.class, studyId);
+        UUID otherSiteId = jdbc.queryForObject("""
+            INSERT INTO trial_sites(study_id,site_code,name,country_code)
+            VALUES (?, 'FREEZE-OTHER', 'Other Freeze Site', 'IN') RETURNING id
+            """, UUID.class, studyId);
         UUID participantId = jdbc.queryForObject("""
             INSERT INTO participants(study_id,site_id,participant_code,status)
             VALUES (?, ?, 'FREEZE-P-001', 'SCREENING') RETURNING id
@@ -212,6 +216,9 @@ class DatabaseMigrationIT {
 
         assertThatThrownBy(() -> jdbc.update(
                 "UPDATE participants SET status='WITHDRAWN' WHERE id=?", participantId))
+                .isInstanceOf(DataAccessException.class);
+        assertThatThrownBy(() -> jdbc.update(
+                "UPDATE participants SET site_id=? WHERE id=?", otherSiteId, participantId))
                 .isInstanceOf(DataAccessException.class);
 
         jdbc.update("UPDATE study_data_freezes SET status='RELEASED',released_by=?,released_at=now() WHERE id=?",
