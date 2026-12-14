@@ -22,7 +22,7 @@ class DatabaseMigrationIT {
         Integer successful = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE success=true", Integer.class);
         // Current repository has V1-V25 and V31-V51; version numbers need not be contiguous.
-        assertThat(successful).isGreaterThanOrEqualTo(55);
+        assertThat(successful).isGreaterThanOrEqualTo(56);
 
 
         String countryCodeType = jdbc.queryForObject("""
@@ -206,6 +206,9 @@ class DatabaseMigrationIT {
             VALUES (?, 'AFTER-CLOSE', 'Must be rejected', 'IN')
             """, studyId))
             .isInstanceOf(DataAccessException.class);
+        assertThatThrownBy(() -> jdbc.update(
+                "UPDATE studies SET status='ACTIVE' WHERE id=?", studyId))
+                .isInstanceOf(DataAccessException.class);
     }
 
     @Test
