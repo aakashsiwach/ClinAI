@@ -30,7 +30,7 @@ Optional AI provider configuration: `APP_AI_BASE_URL`, `APP_AI_API_KEY`, `APP_AI
 - Other API routes require a JWT bearer token; `POST /api/v1/auth/logout` revokes the presented access token immediately across application instances.
 - Passwords use BCrypt; JWT_SECRET must be Base64 that decodes to at least 32 bytes.
 - Token lifetime is limited to 1 second–24 hours (default one hour).
-- Study-scoped controllers enforce READ / EDIT / REVIEW; ADMIN users receive cross-study access.
+- Study-scoped controllers enforce READ / EDIT / REVIEW; ADMIN users receive cross-study access. Explicit site-scoped grants are supported for participant, eCRF submission, data-query, validation, safety-event, monitoring, investigational-product transaction, delegation, SDV, visit-schedule and visit-window workflows. A site grant never authorizes unfiltered study-wide listing; endpoints without explicit site-aware filtering remain study-wide only.
 - Study creation requires platform ADMIN; self-registration does not grant study access.
 - Login failures are throttled in PostgreSQL by normalized account and remote IP: five failures within a 15-minute window trigger a 15-minute lockout. This is shared across application instances; deploy behind a trusted proxy that supplies a correctly resolved client address. Expired bucket cleanup and operational alerting still need deployment-level configuration.
 - There is no refresh-token issuance/rotation, MFA or password-reset flow yet. Add these before external deployment.
