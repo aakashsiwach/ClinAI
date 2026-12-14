@@ -30,7 +30,7 @@ public class MonitoringController {
 
  @PostMapping("/visits") @ResponseStatus(HttpStatus.CREATED) @Transactional
  public Map<String,Object> schedule(@PathVariable UUID studyId,@Valid @RequestBody VisitRequest r,Authentication auth){
-  access.requireAccess(studyId,auth.getName(),"EDIT"); UUID actor=actor(auth.getName());
+  access.requireSiteAccess(studyId,r.siteId(),auth.getName(),"EDIT"); UUID actor=actor(auth.getName());
   if(r.endDate().isBefore(r.startDate()))throw bad("endDate must be on or after startDate");
   requirePlan(studyId,r.planId()); requireSite(studyId,r.siteId());
   if(r.monitorId()!=null) requireActiveUser(r.monitorId());
@@ -43,7 +43,7 @@ public class MonitoringController {
  }
  @GetMapping("/visits") public List<Map<String,Object>> visits(@PathVariable UUID studyId,
    @RequestParam(required=false) UUID siteId,@RequestParam(required=false) String status,Authentication auth){
-  access.requireAccess(studyId,auth.getName(),"READ");
+  if(siteId==null){access.requireAccess(studyId,auth.getName(),"READ");}else{access.requireSiteAccess(studyId,siteId,auth.getName(),"READ");}
   if(status!=null&&!Set.of("PLANNED","CONFIRMED","IN_PROGRESS","COMPLETED","CANCELLED").contains(status))throw bad("Invalid visit status");
   return jdbc.queryForList("""
    SELECT v.*,s.site_code,s.name site_name,p.plan_code,p.name plan_name,u.email monitor_email
@@ -54,11 +54,11 @@ public class MonitoringController {
    ORDER BY v.planned_start DESC
    """,studyId,siteId,siteId,status,status);
  }
- @GetMapping("/visits/{visitId}") public Map<String,Object> getVisit(@PathVariable UUID studyId,@PathVariable UUID visitId,Authentication auth){access.requireAccess(studyId,auth.getName(),"READ");return visit(studyId,visitId);}
+ @GetMapping("/visits/{visitId}") public Map<String,Object> getVisit(@PathVariable UUID studyId,@PathVariable UUID visitId,Authentication auth){requireVisitSiteAccess(studyId,visitId,auth.getName(),"READ");return visit(studyId,visitId);}
 
  @PatchMapping("/visits/{visitId}/status") @Transactional
  public Map<String,Object> changeVisit(@PathVariable UUID studyId,@PathVariable UUID visitId,@Valid @RequestBody VisitStatusRequest r,Authentication auth){
-  access.requireAccess(studyId,auth.getName(),"REVIEW"); Map<String,Object> old=visit(studyId,visitId);
+  requireVisitSiteAccess(studyId,visitId,auth.getName(),"REVIEW"); Map<String,Object> old=visit(studyId,visitId);
   String next=r.status().toUpperCase(Locale.ROOT), current=String.valueOf(old.get("status"));
   Map<String,Set<String>> transitions=Map.of("PLANNED",Set.of("CONFIRMED","CANCELLED"),"CONFIRMED",Set.of("IN_PROGRESS","CANCELLED"),"IN_PROGRESS",Set.of("COMPLETED","CANCELLED"),"COMPLETED",Set.of(),"CANCELLED",Set.of());
   if(!transitions.getOrDefault(current,Set.of()).contains(next))throw new ResponseStatusException(HttpStatus.CONFLICT,"Invalid monitoring visit status transition");
@@ -73,7 +73,7 @@ public class MonitoringController {
 
  @PostMapping("/visits/{visitId}/findings") @ResponseStatus(HttpStatus.CREATED) @Transactional
  public Map<String,Object> finding(@PathVariable UUID studyId,@PathVariable UUID visitId,@Valid @RequestBody FindingRequest r,Authentication auth){
-  access.requireAccess(studyId,auth.getName(),"REVIEW"); Map<String,Object> v=visit(studyId,visitId);
+  requireVisitSiteAccess(studyId,visitId,auth.getName(),"REVIEW"); Map<String,Object> v=visit(studyId,visitId);
   if(!Set.of("IN_PROGRESS","COMPLETED").contains(v.get("status")))throw new ResponseStatusException(HttpStatus.CONFLICT,"Findings can only be recorded for an in-progress or completed visit");
   UUID actor=actor(auth.getName());
   UUID id=jdbc.queryForObject("""
@@ -84,12 +84,12 @@ public class MonitoringController {
   return jdbc.queryForMap("SELECT * FROM monitoring_findings WHERE id=? AND study_id=?",id,studyId);
  }
  @GetMapping("/visits/{visitId}/findings") public List<Map<String,Object>> findings(@PathVariable UUID studyId,@PathVariable UUID visitId,Authentication auth){
-  access.requireAccess(studyId,auth.getName(),"READ"); visit(studyId,visitId);
+  requireVisitSiteAccess(studyId,visitId,auth.getName(),"READ"); visit(studyId,visitId);
   return jdbc.queryForList("SELECT * FROM monitoring_findings WHERE study_id=? AND visit_id=? ORDER BY identified_at DESC",studyId,visitId);
  }
  @PostMapping("/findings/{findingId}/actions") @ResponseStatus(HttpStatus.CREATED) @Transactional
  public Map<String,Object> createAction(@PathVariable UUID studyId,@PathVariable UUID findingId,@Valid @RequestBody ActionRequest r,Authentication auth){
-  access.requireAccess(studyId,auth.getName(),"REVIEW"); requireFinding(studyId,findingId); UUID actor=actor(auth.getName());
+  requireFindingSiteAccess(studyId,findingId,auth.getName(),"REVIEW"); requireFinding(studyId,findingId); UUID actor=actor(auth.getName());
   if(r.assignedTo()!=null)requireActiveUser(r.assignedTo());
   UUID id=jdbc.queryForObject("INSERT INTO monitoring_actions(study_id,finding_id,description,assigned_to,due_date,created_by) VALUES(?,?,?,?,?,?) RETURNING id",UUID.class,studyId,findingId,r.description().trim(),r.assignedTo(),r.dueDate(),actor);
   audit(studyId,actor,"MONITORING_ACTION_CREATED","MONITORING_ACTION",id,Map.of("findingId",findingId,"dueDate",r.dueDate()==null?"":r.dueDate()));
@@ -97,7 +97,7 @@ public class MonitoringController {
  }
  @PatchMapping("/actions/{actionId}") @Transactional
  public Map<String,Object> updateAction(@PathVariable UUID studyId,@PathVariable UUID actionId,@Valid @RequestBody ActionUpdateRequest r,Authentication auth){
-  access.requireAccess(studyId,auth.getName(),"REVIEW"); Map<String,Object> old=action(studyId,actionId);
+  requireActionSiteAccess(studyId,actionId,auth.getName(),"REVIEW"); Map<String,Object> old=action(studyId,actionId);
   String next=r.status().toUpperCase(Locale.ROOT), current=String.valueOf(old.get("status"));
   Map<String,Set<String>> allowed=Map.of("OPEN",Set.of("IN_PROGRESS","CANCELLED"),"IN_PROGRESS",Set.of("COMPLETED","CANCELLED"),"COMPLETED",Set.of("VERIFIED"),"VERIFIED",Set.of(),"CANCELLED",Set.of());
   if(!allowed.getOrDefault(current,Set.of()).contains(next))throw new ResponseStatusException(HttpStatus.CONFLICT,"Invalid action status transition");
@@ -107,6 +107,9 @@ public class MonitoringController {
   return action(studyId,actionId);
  }
 
+ private void requireVisitSiteAccess(UUID study,UUID visitId,String email,String level){UUID siteId=jdbc.query("SELECT site_id FROM monitoring_visits WHERE id=? AND study_id=?",rs->rs.next()?rs.getObject(1,UUID.class):null,visitId,study);if(siteId==null)throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Monitoring visit not found");access.requireSiteAccess(study,siteId,email,level);}
+ private void requireFindingSiteAccess(UUID study,UUID findingId,String email,String level){UUID siteId=jdbc.query("SELECT v.site_id FROM monitoring_findings f JOIN monitoring_visits v ON v.id=f.visit_id AND v.study_id=f.study_id WHERE f.id=? AND f.study_id=?",rs->rs.next()?rs.getObject(1,UUID.class):null,findingId,study);if(siteId==null)throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Monitoring finding not found");access.requireSiteAccess(study,siteId,email,level);}
+ private void requireActionSiteAccess(UUID study,UUID actionId,String email,String level){UUID siteId=jdbc.query("SELECT v.site_id FROM monitoring_actions a JOIN monitoring_findings f ON f.id=a.finding_id AND f.study_id=a.study_id JOIN monitoring_visits v ON v.id=f.visit_id AND v.study_id=f.study_id WHERE a.id=? AND a.study_id=?",rs->rs.next()?rs.getObject(1,UUID.class):null,actionId,study);if(siteId==null)throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Monitoring action not found");access.requireSiteAccess(study,siteId,email,level);}
  private Map<String,Object> visit(UUID study,UUID id){
   try{Map<String,Object> v=jdbc.queryForMap("""
    SELECT v.*,s.site_code,s.name site_name,p.plan_code,p.name plan_name,u.email monitor_email
