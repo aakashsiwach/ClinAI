@@ -1,0 +1,20 @@
+package com.clinai.auth;
+
+import com.clinai.security.MailDeliveryService;
+import com.clinai.security.TokenHashing;
+import com.clinai.user.AppUser;
+import com.clinai.user.AppUserRepository;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.time.Instant;
+import java.util.UUID;
+
+@Service
+public class PasswordResetService {
+ private final JdbcTemplate jdbc;private final AppUserRepository users;private final PasswordEncoder encoder;private final MailDeliveryService mail;
+ public PasswordResetService(JdbcTemplate j,AppUserRepository u,PasswordEncoder e,MailDeliveryService m){jdbc=j;users=u;encoder=e;mail=m;}
+ public void request(String email){users.findByEmailIgnoreCase(email).filter(AppUser::isActive).ifPresent(user->{String token=TokenHashing.randomToken();jdbc.update("INSERT INTO password_reset_tokens(user_id,token_hash,expires_at) VALUES(?,?,?)",user.getId(),TokenHashing.hash(token),Instant.now().plusSeconds(1800));mail.send(user.getEmail(),"ClinAI password reset","Use this one-time password reset token within 30 minutes:\n\n"+token+"\n\nIf you did not request this, ignore this email.");});}
+ @Transactional public boolean reset(String token,String newPassword){var rows=jdbc.queryForList("SELECT id,user_id FROM password_reset_tokens WHERE token_hash=? AND consumed_at IS NULL AND expires_at>now() FOR UPDATE",TokenHashing.hash(token));if(rows.isEmpty())return false;UUID id=(UUID)rows.get(0).get("id"),user=(UUID)rows.get(0).get("user_id");jdbc.update("UPDATE password_reset_tokens SET consumed_at=now() WHERE id=?",id);jdbc.update("UPDATE app_users SET password_hash=?,updated_at=now() WHERE id=?",encoder.encode(newPassword),user);jdbc.update("UPDATE refresh_tokens SET revoked_at=now() WHERE user_id=? AND revoked_at IS NULL",user);return true;}
+}
