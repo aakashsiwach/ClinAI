@@ -48,6 +48,8 @@ app:
   exports:
     storage-path: ${APP_EXPORT_STORAGE_PATH:./var/exports}
     poll-ms: ${APP_EXPORT_POLL_MS:5000}
+  security:
+    cleanup-ms: ${APP_SECURITY_CLEANUP_MS:3600000}
   notifications:
     poll-ms: ${APP_NOTIFICATION_POLL_MS:5000}
   integrations:
