@@ -107,10 +107,35 @@ public class AuditTrailController {
         Long legacy = jdbc.queryForObject("""
             SELECT count(*) FROM audit_logs WHERE study_id=? AND chain_sequence IS NULL
             """, Long.class, studyId);
+        List<Map<String,Object>> checkpoints=jdbc.queryForList("""
+            SELECT c.chain_sequence,c.event_hash,c.external_receipt,c.external_timestamp,
+                   a.event_hash AS current_event_hash
+            FROM audit_checkpoint_receipts c
+            LEFT JOIN audit_logs a ON a.study_id=c.study_id AND a.chain_sequence=c.chain_sequence
+            WHERE c.study_id=? ORDER BY c.chain_sequence
+            """,studyId);
+        List<Map<String,Object>> checkpointIssues=new ArrayList<>();
+        for(Map<String,Object> checkpoint:checkpoints){
+            String checkpointHash=String.valueOf(checkpoint.get("event_hash")).trim();
+            Object currentHash=checkpoint.get("current_event_hash");
+            if(currentHash==null||!checkpointHash.equals(String.valueOf(currentHash).trim()))
+                checkpointIssues.add(Map.of("sequence",checkpoint.get("chain_sequence"),"issue","EXTERNAL_CHECKPOINT_MISMATCH"));
+        }
         return Map.of("studyId", studyId, "verifiedChainedEvents", rows.size(),
                 "legacyUnchainedEvents", legacy == null ? 0 : legacy,
-                "integrityValid", issues.isEmpty(), "issues", issues,
-                "verificationNote", "This verifies the stored chain from its current first event. It is not an independent external timestamp or tamper-proof archive.");
+                "integrityValid", issues.isEmpty() && checkpointIssues.isEmpty(),
+                "issues", issues,"externalCheckpointCount",checkpoints.size(),
+                "externalCheckpointIssues",checkpointIssues,
+                "verificationNote", "Local chain verification plus comparison with independently signed external checkpoint receipts. Trust depends on the configured sink retaining receipts immutably and protecting its signing key.");
+    }
+
+    @GetMapping("/checkpoints")
+    public List<Map<String,Object>> checkpoints(@PathVariable UUID studyId,Authentication auth) {
+        access.requireAccess(studyId,auth.getName(),"REVIEW");
+        return jdbc.queryForList("""
+            SELECT chain_sequence,event_hash,external_receipt,external_timestamp,created_at
+            FROM audit_checkpoint_receipts WHERE study_id=? ORDER BY chain_sequence DESC
+            """,studyId);
     }
 
     @GetMapping("/report")
