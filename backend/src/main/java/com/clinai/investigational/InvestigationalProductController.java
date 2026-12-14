@@ -40,7 +40,7 @@ public class InvestigationalProductController {
  }
  @PostMapping("/transactions") @ResponseStatus(HttpStatus.CREATED) @Transactional
  public Map<String,Object> transact(@PathVariable UUID studyId,@Valid @RequestBody TransactionRequest r,Authentication auth){
-  access.requireAccess(studyId,auth.getName(),"EDIT");
+  access.requireSiteAccess(studyId,r.siteId(),auth.getName(),"EDIT");
   String type=r.type().toUpperCase(Locale.ROOT);
   if(!Set.of("RECEIPT","DISPENSE","RETURN","DESTROY","ADJUSTMENT").contains(type))throw bad("Invalid transaction type");
   Map<String,Object> lot=lot(studyId,r.lotId()); UUID productId=(UUID)lot.get("product_id");
@@ -63,7 +63,7 @@ public class InvestigationalProductController {
   return jdbc.queryForMap("SELECT * FROM investigational_product_transactions WHERE id=? AND study_id=?",id,studyId);
  }
  @GetMapping("/stock") public List<Map<String,Object>> stock(@PathVariable UUID studyId,@RequestParam(required=false) UUID siteId,Authentication auth){
-  access.requireAccess(studyId,auth.getName(),"READ");
+  if(siteId==null){access.requireAccess(studyId,auth.getName(),"READ");}else{access.requireSiteAccess(studyId,siteId,auth.getName(),"READ");}
   return jdbc.queryForList("""
    SELECT p.id product_id,p.product_code,p.product_name,l.id lot_id,l.lot_number,l.expiry_date,t.site_id,s.site_code,
     COALESCE(SUM(CASE WHEN t.transaction_type IN ('RECEIPT','RETURN') THEN t.quantity ELSE -t.quantity END),0) quantity_on_hand,
@@ -76,7 +76,7 @@ public class InvestigationalProductController {
    """,studyId,siteId,siteId);
  }
  @GetMapping("/transactions") public List<Map<String,Object>> transactions(@PathVariable UUID studyId,@RequestParam(required=false) UUID siteId,@RequestParam(required=false) UUID participantId,Authentication auth){
-  access.requireAccess(studyId,auth.getName(),"READ");
+  if(siteId!=null){access.requireSiteAccess(studyId,siteId,auth.getName(),"READ");}else if(participantId!=null){UUID participantSite=jdbc.query("SELECT site_id FROM participants WHERE id=? AND study_id=?",rs->rs.next()?rs.getObject(1,UUID.class):null,participantId,studyId);if(participantSite==null)throw bad("Participant not found in study");access.requireSiteAccess(studyId,participantSite,auth.getName(),"READ");}else{access.requireAccess(studyId,auth.getName(),"READ");}
   return jdbc.queryForList("SELECT t.*,p.product_code,p.product_name,l.lot_number,s.site_code FROM investigational_product_transactions t JOIN investigational_products p ON p.id=t.product_id AND p.study_id=t.study_id JOIN investigational_product_lots l ON l.id=t.lot_id AND l.study_id=t.study_id JOIN trial_sites s ON s.id=t.site_id AND s.study_id=t.study_id WHERE t.study_id=? AND (?::uuid IS NULL OR t.site_id=?) AND (?::uuid IS NULL OR t.participant_id=?) ORDER BY t.transaction_date DESC,t.created_at DESC",studyId,siteId,siteId,participantId,participantId);
  }
  private BigDecimal balance(UUID study,UUID lot,UUID site){return jdbc.queryForObject("SELECT COALESCE(SUM(CASE WHEN transaction_type IN ('RECEIPT','RETURN') THEN quantity ELSE -quantity END),0) FROM investigational_product_transactions WHERE study_id=? AND lot_id=? AND site_id=?",BigDecimal.class,study,lot,site);}
