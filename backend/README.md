@@ -45,7 +45,7 @@ Migration V52 normalizes `trial_sites.country_code` to `VARCHAR(2)` to match the
 mvn clean verify
 ```
 
-Unit tests run during the test phase. The Failsafe integration test `DatabaseMigrationIT` starts the application against PostgreSQL and verifies Flyway history, study-scoped constraints and audit triggers. Set DB_URL, DB_USERNAME, DB_PASSWORD and JWT_SECRET before running verify. GitHub Actions supplies a disposable PostgreSQL service for this test.
+Unit tests run during the test phase. The Failsafe integration test `DatabaseMigrationIT` starts the application against PostgreSQL and verifies Flyway history, study-scoped constraints, study-wide and site-scoped grant behavior, freeze enforcement (including scope-escape protection), closed-study write locks and audit triggers. Set DB_URL, DB_USERNAME, DB_PASSWORD and JWT_SECRET before running verify. GitHub Actions supplies a disposable PostgreSQL service for this test.
 
 ## Audit trail
 
