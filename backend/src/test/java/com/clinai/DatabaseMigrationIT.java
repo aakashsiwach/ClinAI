@@ -108,9 +108,9 @@ class DatabaseMigrationIT {
             VALUES (?, 'Refresh User', 'not-a-real-password-hash') RETURNING id
             """, UUID.class, "refresh-" + UUID.randomUUID() + "@example.test");
         String first = refreshTokens.issue(userId, UUID.randomUUID());
-        UUID family = refreshTokens.familyFor(first);
-        assertThat(refreshTokens.rotate(first)).isEqualTo(userId);
-        String second = refreshTokens.issue(userId, family);
+        com.clinai.security.RefreshTokenService.Rotation rotation = refreshTokens.rotate(first);
+        assertThat(rotation.userId()).isEqualTo(userId);
+        String second = rotation.refreshToken();
         assertThat(refreshTokens.rotate(first)).isNull();
         assertThat(refreshTokens.rotate(second)).isNull();
     }
