@@ -7,6 +7,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.*;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -16,12 +17,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtService jwt;
     private final UserDetailsService users;
     private final TokenRevocationService revocations;
+    private final JdbcTemplate jdbc;
 
     public JwtAuthenticationFilter(JwtService jwt, UserDetailsService users,
-                                   TokenRevocationService revocations) {
+                                   TokenRevocationService revocations, JdbcTemplate jdbc) {
         this.jwt = jwt;
         this.users = users;
         this.revocations = revocations;
+        this.jdbc = jdbc;
     }
 
     @Override
@@ -35,7 +38,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 var tokenId = jwt.extractId(token);
                 if (!revocations.isRevoked(tokenId)) {
                     UserDetails user = users.loadUserByUsername(jwt.extractSubject(token));
-                    if (user.isEnabled()) {
+                    Boolean passwordCurrent = jdbc.queryForObject("SELECT password_changed_at IS NULL OR password_changed_at <= ? FROM app_users WHERE lower(email)=lower(?) AND is_active=true", Boolean.class, jwt.extractIssuedAt(token), jwt.extractSubject(token));
+                    if (user.isEnabled() && Boolean.TRUE.equals(passwordCurrent)) {
                         var authentication = new UsernamePasswordAuthenticationToken(
                                 user, null, user.getAuthorities());
                         authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(req));
