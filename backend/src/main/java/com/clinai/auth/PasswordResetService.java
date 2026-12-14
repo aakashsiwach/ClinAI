@@ -11,6 +11,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
+import java.sql.Timestamp;
 import java.util.UUID;
 
 @Service
@@ -24,7 +25,7 @@ public class PasswordResetService {
    Integer recent=jdbc.queryForObject("SELECT count(*) FROM password_reset_tokens WHERE user_id=? AND created_at>now()-interval '1 hour'",Integer.class,user.getId());
    if(recent!=null&&recent>=3)return;
    String token=TokenHashing.randomToken();
-   UUID tokenId=jdbc.queryForObject("INSERT INTO password_reset_tokens(user_id,token_hash,expires_at) VALUES(?,?,?) RETURNING id",UUID.class,user.getId(),TokenHashing.hash(token),Instant.now().plusSeconds(1800));
+   UUID tokenId=jdbc.queryForObject("INSERT INTO password_reset_tokens(user_id,token_hash,expires_at) VALUES(?,?,?) RETURNING id",UUID.class,user.getId(),TokenHashing.hash(token),Timestamp.from(Instant.now().plusSeconds(1800)));
    try{mail.send(user.getEmail(),"ClinAI password reset","Use this one-time password reset token within 30 minutes:\n\n"+token+"\n\nIf you did not request this, ignore this email.");}
    catch(RuntimeException e){jdbc.update("DELETE FROM password_reset_tokens WHERE id=?",tokenId);log.warn("Password reset email delivery failed for user {}",user.getId());}
   });
