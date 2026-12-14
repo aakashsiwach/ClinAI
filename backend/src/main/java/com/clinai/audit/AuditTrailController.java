@@ -14,7 +14,8 @@ import java.util.*;
 @RequestMapping("/api/v1/studies/{studyId}/audit-trail")
 public class AuditTrailController {
     private final JdbcTemplate jdbc;
-    private final StudyAccessService access;\n    private final AuditCheckpointVerifier checkpointVerifier;
+    private final StudyAccessService access;
+    private final AuditCheckpointVerifier checkpointVerifier;
 
     public AuditTrailController(JdbcTemplate jdbc, StudyAccessService access, AuditCheckpointVerifier checkpointVerifier) {
         this.jdbc = jdbc;
