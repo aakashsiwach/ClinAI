@@ -57,5 +57,7 @@ public class JwtService {
     public Date extractExpiration(String token) {
         return claims(token).getExpiration();
     }
-    public Date extractIssuedAt(String token) { return claims(token).getIssuedAt(); }\n\n    public UUID extractSessionId(String token) { String id=claims(token).get("sid",String.class); return id==null?null:UUID.fromString(id); }
+    public Date extractIssuedAt(String token) { return claims(token).getIssuedAt(); }
+
+    public UUID extractSessionId(String token) { String id=claims(token).get("sid",String.class); return id==null?null:UUID.fromString(id); }
 }
