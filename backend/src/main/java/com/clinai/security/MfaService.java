@@ -9,7 +9,7 @@ public class MfaService {
  private final JdbcTemplate jdbc;private final TotpService totp;private final SecretCryptoService crypto;
  public MfaService(JdbcTemplate j,TotpService t,SecretCryptoService c){jdbc=j;totp=t;crypto=c;}
  public boolean enabled(UUID user){Integer n=jdbc.queryForObject("SELECT count(*) FROM user_mfa_credentials WHERE user_id=? AND enabled=true",Integer.class,user);return n!=null&&n>0;}
- public String beginEnrollment(UUID user){String secret=totp.newSecret();jdbc.update("""
+ public String beginEnrollment(UUID user){if(enabled(user))throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,"MFA is already enabled; recovery requires administrator-assisted reset");String secret=totp.newSecret();jdbc.update("""
  INSERT INTO user_mfa_credentials(user_id,secret_ciphertext,enabled) VALUES(?,?,false)
  ON CONFLICT(user_id) DO UPDATE SET secret_ciphertext=EXCLUDED.secret_ciphertext,enabled=false,enrolled_at=NULL,last_verified_step=NULL,updated_at=now()
  """,user,crypto.encrypt(secret));return secret;}
