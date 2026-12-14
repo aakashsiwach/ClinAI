@@ -19,7 +19,7 @@ class DatabaseMigrationIT {
         Integer successful = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE success=true", Integer.class);
         // Current repository has V1-V25 and V31-V51; version numbers need not be contiguous.
-        assertThat(successful).isGreaterThanOrEqualTo(53);
+        assertThat(successful).isGreaterThanOrEqualTo(54);
 
 
         String countryCodeType = jdbc.queryForObject("""
@@ -121,6 +121,22 @@ class DatabaseMigrationIT {
             VALUES (?, 'Study isolation integration test', '1.0', 'DRAFT')
             RETURNING id
             """, UUID.class, prefix + UUID.randomUUID());
+    }
+
+    @Test
+    @Transactional
+    void closedStudyRejectsNewStudyOwnedRecords() {
+        UUID studyId = jdbc.queryForObject("""
+            INSERT INTO studies(protocol_code,title,protocol_version,status)
+            VALUES ('IT-CLOSED-' || gen_random_uuid()::text,'Closed study','1.0','COMPLETED')
+            RETURNING id
+            """, UUID.class);
+
+        assertThatThrownBy(() -> jdbc.update("""
+            INSERT INTO trial_sites(study_id,site_code,name,country_code)
+            VALUES (?, 'AFTER-CLOSE', 'Must be rejected', 'IN')
+            """, studyId))
+            .isInstanceOf(DataAccessException.class);
     }
 
     @Test
