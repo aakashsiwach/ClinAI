@@ -67,7 +67,7 @@ public class DataFreezeController {
     public Map<String,Object> decide(@PathVariable UUID studyId, @PathVariable UUID id,
                                      @RequestBody Decision r, Authentication auth) {
         access.requireAccess(studyId, auth.getName(), "ADMIN");
-        if (!Set.of("APPROVED", "REJECTED").contains(r.status()))
+        if (r.status() == null || !Set.of("APPROVED", "REJECTED").contains(r.status()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid freeze decision");
         int changed = jdbc.update("""
             UPDATE study_data_freezes
