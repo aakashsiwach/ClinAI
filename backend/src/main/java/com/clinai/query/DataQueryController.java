@@ -94,10 +94,11 @@ public class DataQueryController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid query status");
         if (severity != null) validateSeverity(severity);
         StringBuilder sql = new StringBuilder("""
-            SELECT id, study_id, participant_id, visit_id, validation_result_id, title,
-              description, severity, status, raised_by, assigned_to, response_text,
-              resolved_by, resolved_at, created_at, updated_at
-            FROM data_queries q JOIN participants p ON p.id=q.participant_id AND p.study_id=q.study_id WHERE q.study_id=? AND (?::uuid IS NULL OR p.site_id=?)
+            SELECT q.id, q.study_id, q.participant_id, q.visit_id, q.validation_result_id, q.title,
+              q.description, q.severity, q.status, q.raised_by, q.assigned_to, q.response_text,
+              q.resolved_by, q.resolved_at, q.created_at, q.updated_at
+            FROM data_queries q JOIN participants p ON p.id=q.participant_id AND p.study_id=q.study_id
+            WHERE q.study_id=? AND (?::uuid IS NULL OR p.site_id=?)
             """);
         List<Object> args = new ArrayList<>();
         args.add(studyId);
