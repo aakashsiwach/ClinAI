@@ -51,4 +51,5 @@ public class JwtService {
     public Date extractExpiration(String token) {
         return claims(token).getExpiration();
     }
+    public Date extractIssuedAt(String token) { return claims(token).getIssuedAt(); }
 }
