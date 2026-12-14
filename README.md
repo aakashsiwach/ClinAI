@@ -15,8 +15,8 @@ ClinAI is an educational, AI-assisted Clinical Data Management System (CDMS) bac
 - Safety-event capture, investigational product accountability, randomization workflow and specimen chain of custody.
 - Laboratory data, concomitant medications, eligibility, visit scheduling, study documents and ePRO.
 - Controlled export request tracking and external integration message registry.
-- Tasks/notifications and study closeout.
-- Consent, delegation, SDV, data-freeze tracking, training, risk review, coding review, protocol amendments, deviation impact assessments and data dictionary.
+- Tasks/notifications and study closeout with database-enforced closure locks.
+- Consent, delegation, SDV, enforced study/site/participant data freezes, training, risk review, coding review, protocol amendments, deviation impact assessments and data dictionary.
 - Site activation, screening, discontinuation, visit-window review, monitoring escalation, CAPA effectiveness, safety reconciliation, storage excursions, audit review attestations and data-quality review batches.
 
 See [backend/README.md](backend/README.md) for setup and [backend/PHASE-1.md](backend/PHASE-1.md) through [backend/PHASE-50.md](backend/PHASE-50.md) for scope and limitations.
