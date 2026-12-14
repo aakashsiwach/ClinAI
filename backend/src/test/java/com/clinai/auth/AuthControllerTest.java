@@ -48,7 +48,7 @@ class AuthControllerTest {
         LoginAttemptService loginAttempts = mock(LoginAttemptService.class);
         TokenRevocationService revocations = mock(TokenRevocationService.class);
         AuthController controller = new AuthController(users, roles, encoder, manager, jwt,
-                false, loginAttempts, revocations);
+                false, loginAttempts, revocations, mock(MfaService.class), mock(TotpService.class), mock(RefreshTokenService.class), mock(PasswordResetService.class));
         HttpServletRequest request = mock(HttpServletRequest.class);
         when(request.getRemoteAddr()).thenReturn("203.0.113.1");
         when(loginAttempts.isBlocked("user@example.test", "203.0.113.1")).thenReturn(true);
