@@ -49,9 +49,9 @@ public class AuthController {
   loginAttempts.recordSuccess(email,ip);return response(user);
  }
  @PostMapping("/mfa/enroll")
- public Map<String,String> enroll(Authentication auth){AppUser user=current(auth);String secret=mfa.beginEnrollment(user.getId());return Map.of("secret",secret,"otpauthUri",totp.provisioningUri(secret,user.getEmail()),"note","Store the secret in an authenticator app. MFA remains disabled until verified.");}
+ public Map<String,String> enroll(@Valid @RequestBody PasswordReauth request,Authentication auth){AppUser user=current(auth);reauthenticate(user,request.password());String secret=mfa.beginEnrollment(user.getId());return Map.of("secret",secret,"otpauthUri",totp.provisioningUri(secret,user.getEmail()),"note","Store the secret in an authenticator app. MFA remains disabled until verified.");}
  @PostMapping("/mfa/enable")
- public Map<String,String> enable(@Valid @RequestBody MfaCode request,Authentication auth){if(!mfa.enable(current(auth).getId(),request.code()))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid or expired authenticator code");return Map.of("status","ENABLED");}
+ public Map<String,String> enable(@Valid @RequestBody MfaEnableRequest request,Authentication auth){AppUser user=current(auth);reauthenticate(user,request.password());if(!mfa.enable(user.getId(),request.code()))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid or expired authenticator code");return Map.of("status","ENABLED");}
  @PostMapping("/mfa/verify")
  public AuthResponse verifyMfa(@Valid @RequestBody MfaChallenge request,HttpServletRequest servletRequest){UUID challengeUser=mfa.userForChallenge(request.challengeToken());if(challengeUser==null)throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Invalid or expired MFA challenge");AppUser candidate=users.findById(challengeUser).orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED,"User unavailable"));String ip=servletRequest.getRemoteAddr();if(loginAttempts.isBlocked(candidate.getEmail(),ip))throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"Too many failed MFA attempts. Try again later.");UUID userId=mfa.verifyChallenge(request.challengeToken(),request.code());if(userId==null){loginAttempts.recordFailure(candidate.getEmail(),ip);throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Invalid or expired MFA challenge");}loginAttempts.recordSuccess(candidate.getEmail(),ip);return response(users.findById(userId).orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED,"User unavailable")));}
  @PostMapping("/refresh")
@@ -67,10 +67,13 @@ public class AuthController {
   refresh.revokeFamily(jwt.extractSessionId(token));
  }
  private AppUser current(Authentication auth){return users.findByEmailIgnoreCase(auth.getName()).filter(AppUser::isActive).orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED,"User unavailable"));}
+ private void reauthenticate(AppUser user,String password){try{manager.authenticate(new UsernamePasswordAuthenticationToken(user.getEmail(),password));}catch(AuthenticationException e){throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Password reauthentication failed");}}
  private AuthResponse response(AppUser user){UUID family=UUID.randomUUID();return response(user,family,refresh.issue(user.getId(),family));}
  private AuthResponse response(AppUser user,UUID family,String refreshToken){String accessToken=jwt.generate(user.getEmail(),family);return new AuthResponse(accessToken,"Bearer",user.getEmail(),user.getDisplayName(),user.getRoles().stream().map(Role::getName).toList(),refreshToken,false,null);}
  public record RegisterRequest(@NotBlank @Email @Size(max=254) String email,@NotBlank @Size(min=2,max=120) String displayName,@NotBlank @Size(min=12,max=72) String password){}
  public record LoginRequest(@NotBlank @Email @Size(max=254) String email,@NotBlank @Size(max=72) String password){}
+ public record PasswordReauth(@NotBlank @Size(max=72) String password){}
+ public record MfaEnableRequest(@NotBlank @Size(max=72) String password,@NotBlank @Pattern(regexp="\\d{6}") String code){}
  public record MfaCode(@NotBlank @Pattern(regexp="\\d{6}") String code){}
  public record MfaChallenge(@NotBlank String challengeToken,@NotBlank @Pattern(regexp="\\d{6}") String code){}
  public record RefreshRequest(@NotBlank String refreshToken){}
