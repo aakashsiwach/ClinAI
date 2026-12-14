@@ -132,7 +132,7 @@ public class AuditTrailController {
         return Map.of("studyId", studyId, "verifiedChainedEvents", rows.size(),
                 "legacyUnchainedEvents", legacy == null ? 0 : legacy,
                 "integrityValid", issues.isEmpty() && checkpointIssues.isEmpty(),
-                "issues", issues,"externalCheckpointCount",checkpoints.size(),
+                "issues", issues,"externalCheckpointCount",checkpoints.size(),"externalCheckpointCoverage",!checkpoints.isEmpty(),
                 "externalCheckpointIssues",checkpointIssues,
                 "verificationNote", "Local chain verification plus comparison with independently signed external checkpoint receipts. Trust depends on the configured sink retaining receipts immutably and protecting its signing key.");
     }
