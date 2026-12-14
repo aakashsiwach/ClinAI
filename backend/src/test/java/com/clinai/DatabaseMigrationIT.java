@@ -22,8 +22,8 @@ class DatabaseMigrationIT {
     void allFlywayMigrationsAndStudyIsolationConstraintsAreInstalled() {
         Integer successful = jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE success=true", Integer.class);
-        // Current repository has V1-V25 and V31-V70; version numbers need not be contiguous.
-        assertThat(successful).isGreaterThanOrEqualTo(65);
+        // Current repository has V1-V25 and V31-V71; version numbers need not be contiguous.
+        assertThat(successful).isGreaterThanOrEqualTo(66);
 
 
         String countryCodeType = jdbc.queryForObject("""
@@ -97,6 +97,14 @@ class DatabaseMigrationIT {
             )
             """, Integer.class);
         assertThat(scopedConstraints).isEqualTo(25);
+
+        Integer operationalQueueLocks = jdbc.queryForObject("""
+            SELECT count(*) FROM pg_trigger
+            WHERE NOT tgisinternal AND tgname IN
+              ('trg_prevent_closed_study_mutation','trg_prevent_frozen_study_mutation')
+              AND tgrelid IN ('data_export_jobs'::regclass,'integration_messages'::regclass,'study_notifications'::regclass)
+            """, Integer.class);
+        assertThat(operationalQueueLocks).isEqualTo(0);
 
         Integer auditTriggers = jdbc.queryForObject("""
             SELECT count(*) FROM pg_trigger
