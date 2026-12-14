@@ -36,3 +36,24 @@ app:
     api-key: ${APP_AI_API_KEY:}
     model: ${APP_AI_MODEL:}
     timeout-seconds: ${APP_AI_TIMEOUT_SECONDS:30}
+
+  crypto:
+    # Required 32-byte Base64 key for MFA secret and export artifact encryption.
+    key: ${APP_CRYPTO_KEY}
+  auth:
+    refresh-expiration-ms: ${APP_AUTH_REFRESH_EXPIRATION_MS:2592000000}
+  mail:
+    from: ${APP_MAIL_FROM:no-reply@clinai.local}
+  exports:
+    storage-path: ${APP_EXPORT_STORAGE_PATH:./var/exports}
+    poll-ms: ${APP_EXPORT_POLL_MS:5000}
+  notifications:
+    poll-ms: ${APP_NOTIFICATION_POLL_MS:5000}
+  integrations:
+    delivery-enabled: ${APP_INTEGRATION_DELIVERY_ENABLED:false}
+    poll-ms: ${APP_INTEGRATION_POLL_MS:5000}
+    allowed-hosts: ${APP_INTEGRATION_ALLOWED_HOSTS:}
+  audit-checkpoint:
+    url: ${APP_AUDIT_CHECKPOINT_URL:}
+    signing-key: ${APP_AUDIT_CHECKPOINT_SIGNING_KEY:}
+    poll-ms: ${APP_AUDIT_CHECKPOINT_POLL_MS:60000}
