@@ -34,11 +34,20 @@ public class SpecimenController {
  @GetMapping("/{specimenId}") public Map<String,Object> get(@PathVariable UUID studyId,@PathVariable UUID specimenId,Authentication auth){requireSpecimenAccess(studyId,specimenId,auth.getName(),"READ");return detail(studyId,specimenId);}
  @PostMapping("/{specimenId}/events") @ResponseStatus(HttpStatus.CREATED) @Transactional
  public Map<String,Object> addEvent(@PathVariable UUID studyId,@PathVariable UUID specimenId,@Valid @RequestBody EventRequest r,Authentication auth){
-  requireSpecimenAccess(studyId,specimenId,auth.getName(),"EDIT");Map<String,Object> specimen=detail(studyId,specimenId);String type=r.eventType().toUpperCase(Locale.ROOT);
+  requireSpecimenAccess(studyId,specimenId,auth.getName(),"EDIT");Map<String,Object> specimen=jdbc.queryForMap("SELECT status FROM specimens WHERE id=? AND study_id=? FOR UPDATE",specimenId,studyId);String type=r.eventType().toUpperCase(Locale.ROOT);
   Set<String> allowed=Set.of("PROCESSED","ALIQUOTED","STORED","SHIPPED","RECEIVED","TESTED","DISPOSED","REJECTED","LOCATION_CHANGED");if(!allowed.contains(type))throw bad("Invalid specimen event type");
   String status=switch(type){case "PROCESSED","ALIQUOTED"->"PROCESSING";case "STORED","LOCATION_CHANGED"->"STORED";case "SHIPPED"->"SHIPPED";case "RECEIVED"->"RECEIVED";case "TESTED"->"TESTED";case "DISPOSED"->"DISPOSED";case "REJECTED"->"REJECTED";default->throw bad("Unsupported event");};
   String current=String.valueOf(specimen.get("status"));if(Set.of("DISPOSED","REJECTED").contains(current))throw new ResponseStatusException(HttpStatus.CONFLICT,"Terminal specimen cannot receive further events");
-  if(type.equals("RECEIVED")&&!current.equals("SHIPPED"))throw new ResponseStatusException(HttpStatus.CONFLICT,"Only shipped specimens can be received");
+  Set<String> transitions=switch(current){
+   case "COLLECTED"->Set.of("PROCESSED","ALIQUOTED","STORED","REJECTED");
+   case "PROCESSING"->Set.of("PROCESSED","ALIQUOTED","STORED","REJECTED");
+   case "STORED"->Set.of("SHIPPED","TESTED","DISPOSED","REJECTED","LOCATION_CHANGED");
+   case "SHIPPED"->Set.of("RECEIVED","REJECTED");
+   case "RECEIVED"->Set.of("STORED","TESTED","DISPOSED","REJECTED","LOCATION_CHANGED");
+   case "TESTED"->Set.of("STORED","DISPOSED","REJECTED","LOCATION_CHANGED");
+   default->Set.of();
+  };
+  if(!transitions.contains(type))throw new ResponseStatusException(HttpStatus.CONFLICT,"Invalid specimen transition: "+current+" -> "+type);
   UUID actor=actor(auth.getName());event(studyId,specimenId,type,r.eventAt(),r.location(),r.temperatureC(),r.details(),r.referenceCode(),actor);
   jdbc.update("UPDATE specimens SET status=? WHERE id=? AND study_id=?",status,specimenId,studyId);audit(studyId,actor,"SPECIMEN_STATUS_CHANGED",specimenId,Map.of("from",current,"to",status,"event",type));return detail(studyId,specimenId);
  }
